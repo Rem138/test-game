@@ -3,6 +3,7 @@ import { PixelWorld } from './world.js';
 import { SoundManager, VoicePlayer } from './audio.js';
 import { PixelFireworks } from './fireworks.js';
 import { PixelStoryGame } from './story-game.js';
+import { WeatherTransition, getWeatherThemeForSeason, getWeatherKicker } from './transitions.js';
 
 // ============================================================================
 // СОБИРАЕМ ВСЕ МОМЕНТЫ ДЛЯ КАЖДОГО МЕСЯЦА, СТАТИСТИКИ И ФИНАЛЬНОГО КОЛЛАЖА
@@ -71,14 +72,14 @@ const letterVoicePlayer = new VoicePlayer(
 );
 
 const canvas = document.getElementById('world-canvas');
-const portalOverlay = document.getElementById('portal-overlay');
-const portalKicker = document.getElementById('portal-kicker');
-const portalTitle = document.getElementById('portal-title');
+const transitionCanvas = document.getElementById('transition-canvas');
+const weatherTransition = new WeatherTransition(transitionCanvas);
 const storyStage = document.getElementById('story-stage');
 const storyCanvas = document.getElementById('story-canvas');
 
 let activeChapterIdx = 0;
 let activeStoryIdx = 0;
+let activeWeatherTheme = 'petals';
 let portalBusy = false;
 let deckItems = [];
 let deckOrder = [];
@@ -121,33 +122,30 @@ function openMonthStory(chIdx) {
   activeStoryIdx = chIdx;
   const ch = CHAPTERS[chIdx];
   const items = getChapterItems(ch);
+  const theme = getWeatherThemeForSeason(ch.season);
+  activeWeatherTheme = theme;
 
-  sound.playPortalIn();
+  sound.playPortalIn(theme);
   sound.suspendForMedia();
 
-  // 1. Физический прыжок Макса и Ани в пиксельный портал прямо на дороге
-  world.triggerPortalDive(() => {
-    portalKicker.textContent = chIdx === 0 ? 'ПРОВАЛИВАЕМСЯ В ИСТОРИЮ' : 'ПРОВАЛИВАЕМСЯ В ВОСПОМИНАНИЕ';
-    portalTitle.textContent = ch.name;
-    portalOverlay.hidden = false;
-    portalOverlay.classList.remove('portal-overlay--out');
-    portalOverlay.classList.add('portal-overlay--in');
-    canvas.classList.add('world-canvas--diving');
-
-    setTimeout(() => {
-      showScreen('story');
-      storyGame.open(ch, items, {
-        fullDemo: chIdx === 0,
-        soundEnabled: sound.enabled,
-      });
-    }, 520);
-
-    setTimeout(() => {
-      portalOverlay.classList.remove('portal-overlay--in');
-      portalOverlay.hidden = true;
-      canvas.classList.remove('world-canvas--diving');
-      portalBusy = false;
-    }, 1020);
+  // 1. Погодное действие прямо на дороге (снежок / вспышка / лепестки / листья)
+  world.triggerPortalDive(theme, () => {
+    weatherTransition.play(theme, {
+      kicker: getWeatherKicker(theme, false),
+      title: ch.name,
+      reverse: false,
+      onMidpoint: () => {
+        showScreen('story');
+        storyGame.open(ch, items, {
+          fullDemo: chIdx === 0,
+          allPhotos,
+          soundEnabled: sound.enabled,
+        });
+      },
+      onDone: () => {
+        portalBusy = false;
+      },
+    });
   });
 }
 
@@ -155,33 +153,30 @@ function returnFromStory(completed) {
   if (portalBusy) return;
   portalBusy = true;
   const ch = CHAPTERS[activeStoryIdx];
+  const theme = activeWeatherTheme || getWeatherThemeForSeason(ch.season);
 
   sound.playPortalOut();
-  portalKicker.textContent = completed ? 'УРОВНИ ПРОЙДЕНЫ ✨' : 'ВОЗВРАЩАЕМСЯ';
-  portalTitle.textContent = 'НА ДОРОГУ';
-  portalOverlay.hidden = false;
-  portalOverlay.classList.remove('portal-overlay--in');
-  portalOverlay.classList.add('portal-overlay--out');
-
-  setTimeout(() => {
-    showScreen('map');
-    sound.resumeAfterMedia();
-    world.triggerPortalReturn();
-    if (completed) {
-      world.markChapterDone(activeStoryIdx);
-      updateMapHud();
-      showReturnBanner(ch);
-      spawnHeartBurst(btnOpenChest);
-    } else {
-      updateMapHud();
-    }
-  }, 480);
-
-  setTimeout(() => {
-    portalOverlay.classList.remove('portal-overlay--out');
-    portalOverlay.hidden = true;
-    portalBusy = false;
-  }, 940);
+  weatherTransition.play(theme, {
+    kicker: completed ? 'УРОВЕНЬ ПРОЙДЕН ✨' : 'ВОЗВРАЩАЕМСЯ',
+    title: 'НА ДОРОГУ',
+    reverse: true,
+    onMidpoint: () => {
+      showScreen('map');
+      sound.resumeAfterMedia();
+      world.triggerPortalReturn(theme);
+      if (completed) {
+        world.markChapterDone(activeStoryIdx);
+        updateMapHud();
+        showReturnBanner(ch);
+        spawnHeartBurst(btnOpenChest);
+      } else {
+        updateMapHud();
+      }
+    },
+    onDone: () => {
+      portalBusy = false;
+    },
+  });
 }
 
 function showReturnBanner(ch) {

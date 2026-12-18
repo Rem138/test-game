@@ -620,46 +620,54 @@ export class PixelWorld {
     this.dialogueText = '';
   }
 
-  triggerPortalDive(onDone = null) {
+  triggerPortalDive(theme = 'petals', onDone = null) {
     this.dialogueText = '';
     this.portalState = {
       mode: 'dive',
+      theme,
       t: 0,
-      duration: 0.72,
-      x: this.playerX + 18,
-      y: this.playerY + 4,
+      duration: theme === 'snowball' ? 0.42 : theme === 'flash' ? 0.36 : 0.56,
+      x: this.playerX,
+      y: this.playerY,
       onDone,
       doneCalled: false,
     };
-    this._spawnPortalSparks(this.playerX + 18, this.playerY + 4, 18);
+    this._spawnWeatherSparks(this.playerX, this.playerY - 10, theme, 24);
   }
 
-  triggerPortalReturn() {
+  triggerPortalReturn(theme = 'petals') {
     this.portalState = {
       mode: 'return',
+      theme,
       t: 0,
-      duration: 0.76,
-      x: this.playerX + 18,
-      y: this.playerY + 4,
+      duration: 0.65,
+      x: this.playerX,
+      y: this.playerY,
       onDone: null,
       doneCalled: false,
     };
-    this._spawnPortalSparks(this.playerX, this.playerY - 6, 22);
+    this._spawnWeatherSparks(this.playerX, this.playerY - 8, theme, 26);
   }
 
-  _spawnPortalSparks(cx, cy, count) {
-    const colors = ['#ffd34d', '#ff6a8a', '#74dca5', '#ffffff', '#b794f4'];
+  _spawnWeatherSparks(cx, cy, theme, count) {
+    const palettes = {
+      snowball: ['#ffffff', '#dbeafe', '#93c5fd', '#e0f2fe'],
+      petals: ['#ff8ab8', '#ffc2dc', '#fff0f6', '#ffd36a'],
+      flash: ['#fffbeb', '#ffd34d', '#ffffff', '#ff9ec4'],
+      leaves: ['#f59e0b', '#ea580c', '#dc2626', '#fbbf24'],
+    };
+    const colors = palettes[theme] || palettes.petals;
     for (let i = 0; i < count; i++) {
       const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-      const spd = 28 + Math.random() * 52;
+      const spd = 28 + Math.random() * 58;
       this.burstSparks.push({
         x: cx,
         y: cy,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 16,
+        vy: Math.sin(ang) * spd - 22,
         life: 0.75 + Math.random() * 0.45,
         color: colors[i % colors.length],
-        size: 3 + (i % 2),
+        size: 3 + (i % 3),
       });
     }
   }
@@ -1687,54 +1695,42 @@ export class PixelWorld {
 
   _drawGroundPortal(ctx, ps) {
     const p = Math.min(1, ps.t / ps.duration);
-    const openAmt = ps.mode === 'dive'
-      ? Math.min(1, p * 2.4)
-      : Math.max(0, 1 - Math.max(0, (p - 0.55) / 0.45));
-    if (openAmt <= 0.02) return;
-
-    const rx = 28 * openAmt;
-    const ry = 12 * openAmt;
     const cx = ps.x;
-    const cy = ps.y + 8;
+    const cy = ps.y - 10;
 
     ctx.save();
-    ctx.translate(cx, cy);
-
-    const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, rx * 1.6);
-    glow.addColorStop(0, 'rgba(183, 148, 244, 0.85)');
-    glow.addColorStop(0.55, 'rgba(255, 106, 138, 0.45)');
-    glow.addColorStop(1, 'rgba(20, 16, 42, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx * 1.5, ry * 1.6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Inner dark void
-    ctx.fillStyle = '#120d26';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Pixelated swirling rings
-    const colors = ['#ffd34d', '#ff6a8a', '#74dca5'];
-    for (let r = 0; r < 3; r++) {
-      const k = 1 - r * 0.26;
-      ctx.strokeStyle = colors[r];
-      ctx.lineWidth = 2;
+    if (ps.theme === 'snowball' && ps.mode === 'dive') {
+      // Макс бросает снежок вверх-вперёд к камере!
+      const sx = cx - 10 + p * 18;
+      const sy = cy - 18 - p * 46;
+      const r = 4 + p * 14;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(Math.round(sx - r), Math.round(sy - r + 2), Math.round(r * 2), Math.round(r * 2));
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(Math.round(sx - r), Math.round(sy - r), Math.round(r * 2), Math.round(r * 2));
+    } else if (ps.theme === 'flash' && ps.mode === 'dive') {
+      // Вспышка фотоаппарата у пары!
+      const r = 10 + Math.sin(p * Math.PI) * 55;
+      const glow = ctx.createRadialGradient(cx, cy - 12, 2, cx, cy - 12, r);
+      glow.addColorStop(0, 'rgba(255, 255, 240, 0.95)');
+      glow.addColorStop(0.5, 'rgba(255, 211, 77, 0.55)');
+      glow.addColorStop(1, 'rgba(255, 211, 77, 0)');
+      ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.ellipse(0, 0, rx * k, ry * k, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.arc(cx, cy - 12, r, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Закрученный погодный вихрь лепестков или листьев вокруг пары
+      const cols = ps.theme === 'leaves' ? ['#f59e0b', '#ea580c', '#dc2626'] : ['#ff8ab8', '#ffc2dc', '#ffd36a'];
+      const radius = 16 + p * 30;
+      for (let i = 0; i < 12; i++) {
+        const ang = this._time * 7 + (i * Math.PI * 2) / 12;
+        const px = cx + Math.cos(ang) * radius;
+        const py = cy + Math.sin(ang) * (radius * 0.45) - p * 22;
+        ctx.fillStyle = cols[i % cols.length];
+        ctx.fillRect(Math.round(px - 2), Math.round(py - 2), 5, 4);
+      }
     }
-
-    // Orbiting pixel stars around the portal
-    for (let i = 0; i < 6; i++) {
-      const ang = this._time * 5 + (i * Math.PI) / 3;
-      const sx = Math.cos(ang) * (rx + 4);
-      const sy = Math.sin(ang) * (ry + 3) - 3;
-      ctx.fillStyle = i % 2 === 0 ? '#ffd34d' : '#ff6a8a';
-      ctx.fillRect(Math.round(sx - 1.5), Math.round(sy - 1.5), 3, 3);
-    }
-
     ctx.restore();
   }
 
@@ -1751,30 +1747,16 @@ export class PixelWorld {
       else kissBlend = Math.max(0, (this.kissDuration - elapsed) / 1.0);
     }
 
-    // Physical jump into / out of portal on the road
-    let drawX = x;
-    let drawY = y;
+    // Весёлый подпрыг пары при запуске погодного перехода и при возврате на дорогу
+    let jumpY = 0;
     let scale = 1;
-    let rot = 0;
-    let alpha = 1;
-
     if (this.portalState) {
-      const ps = this.portalState;
-      const p = Math.min(1, ps.t / ps.duration);
-      if (ps.mode === 'dive') {
-        const ease = p * p;
-        drawX = lerp(x, ps.x, ease);
-        drawY = lerp(y, ps.y + 4, ease) - Math.sin(p * Math.PI) * 34;
-        scale = Math.max(0.05, 1 - ease * 0.94);
-        rot = ease * 0.65;
-        alpha = p > 0.82 ? Math.max(0, (1 - p) / 0.18) : 1;
+      const p = Math.min(1, this.portalState.t / this.portalState.duration);
+      if (this.portalState.mode === 'dive') {
+        jumpY = -Math.sin(p * Math.PI) * 16;
       } else {
-        const ease = 1 - Math.pow(1 - p, 3);
-        drawX = lerp(ps.x, x, ease);
-        drawY = lerp(ps.y + 4, y, ease) - Math.sin(p * Math.PI) * 28;
-        scale = 0.12 + ease * 0.88;
-        rot = (1 - ease) * -0.5;
-        alpha = Math.min(1, p * 3.5);
+        jumpY = -Math.sin(p * Math.PI) * 24;
+        scale = 0.75 + 0.25 * (1 - Math.pow(1 - p, 3));
       }
     }
 
@@ -1782,16 +1764,14 @@ export class PixelWorld {
     const isKissing = kissBlend > 0.65;
 
     ctx.save();
-    ctx.globalAlpha = alpha;
-    if (scale !== 1 || rot !== 0) {
-      ctx.translate(drawX, drawY);
-      ctx.rotate(rot);
+    if (scale !== 1) {
+      ctx.translate(x, y + jumpY);
       ctx.scale(scale, scale);
-      ctx.translate(-drawX, -drawY);
+      ctx.translate(-x, -(y + jumpY));
     }
 
-    this._drawCharacter(ctx, drawX - sep, drawY + idle, this.config.couple.partner1, step, isKissing);
-    this._drawCharacter(ctx, drawX + sep, drawY - idle * 0.6, this.config.couple.partner2, -step, isKissing);
+    this._drawCharacter(ctx, x - sep, y + jumpY + idle, this.config.couple.partner1, step, isKissing);
+    this._drawCharacter(ctx, x + sep, y + jumpY - idle * 0.6, this.config.couple.partner2, -step, isKissing);
     ctx.restore();
 
     if (this.portalState) return;

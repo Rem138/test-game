@@ -1,10 +1,8 @@
 // ============================================================================
 // ВНУТРЕННЯЯ ПИКСЕЛЬНАЯ ИГРА-ИСТОРИЯ («МАКС И АНЯ — ИГРА О НАС»)
-// Единый стиль персонажей из data.js + 3 мини-игры («Поймай билет»,
-// «Налей чай», «Квиз о нас») + интерактивное письмо и возврат на дорогу.
+// 6 уникальных пиксельных локаций + 6 разнообразных мини-игр +
+// кинематографичное проявление реальных Polaroid-фотографий заказчика.
 // ============================================================================
-
-import { STORY_REF_PHOTOS } from './story-photos.js';
 
 const W = 270;
 const H = 480;
@@ -16,8 +14,8 @@ const DEFAULT_CFG = {
   letter: [
     'Аня,',
     'спасибо, что ты есть.',
-    'Помнишь потерянный билет? Лучшая потеря в моей жизни: я нашёл тебя.',
-    'Тот закат на скале и 03.04 я сохранил навсегда. И каждый наш день буду сохранять.',
+    'Помнишь, как всё начиналось в марте, а 03.04 случился наш первый поцелуй?',
+    'Каждый месяц рядом с тобой я сохраняю в сердце навсегда.',
     'Это демо для заказчика: сюда подставим ваше настоящее письмо.',
     'Я люблю тебя.',
     'Макс',
@@ -33,11 +31,11 @@ const QUIZ_QUESTIONS = [
     bad: 'Эй, это же 03.04! Но я всё равно люблю тебя.',
   },
   {
-    q: 'Кто потерял билет на концерте?',
-    opts: ['Конечно Макс', 'Аня', 'Оба сразу'],
+    q: 'Где мы гуляли в августе?',
+    opts: ['Остров мечты', 'На северном полюсе', 'В музее динозавров'],
     ans: 0,
-    ok: 'Ха-ха, зато нашёл кое-что получше!',
-    bad: 'Вообще-то Макс! Зато так мы познакомились.',
+    ok: 'Да! И знакомство с мамой было супер!',
+    bad: 'Это был Остров мечты! Надо повторить.',
   },
   {
     q: 'Что мы делаем, когда холодно?',
@@ -48,106 +46,92 @@ const QUIZ_QUESTIONS = [
   },
 ];
 
-// Оригинальные 3 слота из прикреплённой игры + новая мини-игра «Поймай билет» в 1-м слоте
+// 3 сюжетных слота для стартового демо (МАРТ) — используют реальные фото заказчика!
 const FULL_DEMO_SCENES = [
   {
     bg: 0,
     n: 'КОНЦЕРТ',
     d: 'знакомство',
     s: [
-      ['say', '', 'Маленький клуб, дождь за дверью. Последняя песня концерта.'],
+      ['say', '', 'Март 2026. Маленький клуб, огни сцены. С этого всё и началось.'],
       ['walk', 95, -40],
       ['say', 'M', 'Так, спокойно. Билет был в кармане... был же? Нет, не в этом!'],
       ['emo', 'M', '!'],
-      ['say', 'M', 'Потерять билет за пять минут до лучшей песни. Это рекорд.'],
+      ['say', 'M', 'Потерять билет перед лучшей песней — это мой рекорд.'],
       ['catch', 'ПОЙМАЙ БИЛЕТ!'],
       ['walk', 95, 170],
-      ['say', 'A', 'Этот? Лежал у сцены. Я уже думала оставить его себе.'],
+      ['say', 'A', 'Этот ищешь? Лежал у сцены. Я уже думала оставить его себе.'],
       ['emo', 'M', '?'],
       ['say', 'M', 'Ты настоящая? Спасибо! Я Макс.'],
-      ['say', 'A', 'Аня. И да, настоящая. Хотя после такого вечера я бы сомневалась.'],
+      ['say', 'A', 'Аня. Сначала ты меня бесил, но вообще-то ты ничего.'],
       ['emo', 'A', '♥'],
-      ['say', 'M', 'Можно я постою рядом? Билет-то всё ещё у тебя.'],
-      ['say', 'A', 'Рядом можно. Билет верну на выходе. Может быть.'],
+      ['photo', 0],
       ['walk', 120, 150],
       ['say', '', 'Они простояли до последнего аккорда. И никто не хотел уходить.'],
       ['next'],
     ],
   },
   {
-    bg: 1,
-    n: 'ЗАКАТ',
-    d: 'первое лето',
+    bg: 2,
+    n: 'ДАЧА',
+    d: 'тёплый вечер',
     s: [
-      ['say', '', 'Макс притащил Аню на скалу, о которой знают только местные.'],
+      ['say', '', 'Вечер у костра на даче. Тёплый воздух, искорки и озеро.'],
       ['walk', 105, 160],
-      ['say', 'A', 'Макс, мы идём уже час. Это точно та самая скала?'],
-      ['say', 'M', 'Та самая. Я хотел, чтобы ты увидела закат сверху. Смотри!'],
-      ['emo', 'A', '!'],
-      ['say', 'A', 'Ого... Как будто нарисованный. Хочется нажать на паузу.'],
-      ['say', 'M', 'Я так и подумал. Поэтому взял термос и тот самый плед.'],
-      ['say', 'A', 'Ты правда всё продумал? Ты же теряешь билеты!'],
-      ['say', 'M', 'Билеты теряю. Тебя — нет.'],
+      ['say', 'A', 'Макс, тут так уютно! Хочется поставить время на паузу.'],
+      ['say', 'M', 'Я так и подумал. Поэтому взял термос с чаем и тёплый плед.'],
       ['emo', 'A', '♥'],
       [
         'ask',
-        'Запомним этот закат?',
+        'Запомним этот вечер?',
         [
           ['Да, сохранить', 'Тогда это наш с тобой слот навсегда.'],
           ['Уже сохранил', 'Ты как всегда на шаг впереди.'],
         ],
       ],
       ['save'],
-      ['photo', 0, 'Наш закат'],
-      ['say', 'A', 'Ладно, ты почти победил. Но чай на тебе. Я замёрзла.'],
+      ['photo', 1],
+      ['say', 'A', 'Чай на тебе, я замёрзла. Только не перелей!'],
       ['pour'],
     ],
   },
   {
-    bg: 2,
-    n: 'НОЧЬ',
-    d: 'годовщина',
+    bg: 5,
+    n: 'ЗИМА',
+    d: 'наш год',
     s: [
-      ['say', '', 'Зима. В окнах горит тёплый свет, а у них есть только они вдвоём.'],
+      ['say', '', 'Зима. Снег кружится в свете фонарей, а рядом — нарядная ёлка.'],
       ['walk', 110, 160],
-      ['say', 'A', 'Подожди! Смотри, снег идёт прямо над нами.'],
-      ['say', 'M', 'Это я договорился. Три недели переписывался с небом.'],
-      ['say', 'A', 'Ха-ха! Ты невозможный. Но мне правда нравится, что ты такой.'],
-      ['emo', 'M', '♥'],
-      ['say', 'M', 'Анька, иди сюда. Холодно же.'],
+      ['say', 'A', 'Смотри, снег идёт прямо над нами!'],
+      ['say', 'M', 'Это я договорился с небом. Иди сюда, согрею.'],
       ['hug'],
-      ['photo', 1, 'Тепло рядом'],
-      ['say', 'A', 'Знаешь, я загадала желание, когда мы познакомились.'],
-      ['say', 'M', 'И что ты загадала?'],
-      ['say', 'A', 'Не скажу. Но оно уже сбывается. Каждый день.'],
       ['kiss'],
-      ['photo', 2, 'Наш слот №3'],
-      ['say', 'M', 'Сохраняю этот момент. Навсегда.'],
-      ['say', 'A', 'С праздником, Макс.'],
-      ['say', 'M', 'У меня для тебя письмо.'],
+      ['photo', 2],
+      ['say', 'M', 'Сохраняю этот момент навсегда. У меня для тебя письмо.'],
       ['letter'],
     ],
   },
 ];
 
-function pickBgForSeason(season) {
-  if (season === 'winter' || season === 'autumn-late') return 2;
-  if (season === 'spring-early') return 0;
-  return 1;
+function pickBgForChapter(chapter) {
+  const map = {
+    mar: 0, // Концерт
+    apr: 1, // Парк сакуры
+    may: 2, // Дача и костёр
+    jun: 2, // Летний вечер у озера
+    jul: 3, // Закат и колесо обозрения
+    aug: 3, // Остров мечты / парк аттракционов
+    sep: 4, // Осенняя кофейня с дождём
+    oct: 4, // Уютная кофейня
+    nov: 5, // Первый снег и ночной город
+    dec: 5, // Новогодний город и ёлка
+  };
+  return map[chapter.id] ?? 1;
 }
 
 function buildMonthEpisode(chapter, items) {
-  const bg = pickBgForSeason(chapter.season);
+  const bg = pickBgForChapter(chapter);
   const photoItems = items.filter((it) => it.type === 'image');
-  const photoUrls = photoItems.length > 0 ? photoItems.map((it) => it.src) : [STORY_REF_PHOTOS[0]];
-  const firstCaption = photoItems[0]?.caption || chapter.note || chapter.title;
-  const shortCaption = firstCaption.length > 20 ? firstCaption.slice(0, 18) + '..' : firstCaption;
-
-  const isKissMonth = Boolean(chapter.hasKissScene);
-  const isTeaMonth = chapter.id === 'may' || chapter.id === 'jun' || chapter.id === 'jul';
-  const isCatchMonth = chapter.id === 'aug';
-  const isQuizMonth = chapter.id === 'sep' || chapter.id === 'oct' || chapter.id === 'nov';
-  const isLetterMonth = chapter.id === 'dec';
 
   const steps = [
     ['say', '', `${chapter.name} 2026. ${chapter.title}.`],
@@ -159,45 +143,59 @@ function buildMonthEpisode(chapter, items) {
       'ask',
       `Сохранить ${chapter.name.toLowerCase()} в слот?`,
       [
-        ['Да, в сердце!', 'Слот сохранён. Идём дальше по нашему году!'],
-        ['Уже в памяти!', 'Тогда закрепим это кадром!'],
+        ['Да, в сердце!', 'Слот сохранён! Сейчас проявим наши кадры.'],
+        ['Уже в памяти!', 'Тогда смотрим наши фото этого месяца!'],
       ],
     ],
     ['save'],
-    ['photo', 0, shortCaption],
   ];
 
-  if (isKissMonth) {
+  // Показываем реальную стопку фото заказчика за этот месяц!
+  if (photoItems.length > 0) {
+    steps.push(['photoDeck']);
+  }
+
+  // Уникальная мини-игра для каждого месяца/сезона
+  if (chapter.id === 'apr') {
     steps.push(
-      ['say', 'M', '03.04 — день, который я никогда не забуду.'],
+      ['say', 'M', '03.04 — наш первый поцелуй. Поймай ритм сердца!'],
+      ['rhythm'],
       ['hug'],
       ['kiss'],
-      ['say', 'A', 'Наш самый тёплый момент апреля...'],
+      ['say', 'A', 'Самый тёплый день апреля...'],
       ['finish']
     );
-  } else if (isTeaMonth) {
+  } else if (chapter.id === 'may' || chapter.id === 'jun') {
     steps.push(
       ['hug'],
-      ['say', 'A', 'Какой закат! Налей нам горячего чая?'],
+      ['say', 'A', 'У костра так здорово! Налей нам горячего чая?'],
       ['pour']
     );
-  } else if (isCatchMonth) {
+  } else if (chapter.id === 'jul' || chapter.id === 'aug') {
     steps.push(
-      ['say', 'M', 'Смотри, сколько тёплых моментов падает с неба — лови!'],
-      ['catch', 'ЛОВИ МОМЕНТЫ!'],
+      ['say', 'M', 'Смотри, сколько ярких воспоминаний! Найдём все пары?'],
+      ['memory'],
       ['hug'],
-      ['say', 'A', 'Поймали все до одного!'],
+      ['say', 'A', 'Мы помним каждую мелочь!'],
       ['finish']
     );
-  } else if (isQuizMonth) {
+  } else if (chapter.id === 'sep' || chapter.id === 'oct') {
     steps.push(
-      ['say', 'A', 'Проверим, как хорошо ты помнишь нашу историю?'],
+      ['say', 'A', 'За окном дождь, в кружках какао... Сыграем в квиз о нас?'],
       ['quiz'],
       ['hug'],
       ['say', 'M', 'Мы идеальная команда!'],
       ['finish']
     );
-  } else if (isLetterMonth) {
+  } else if (chapter.id === 'nov') {
+    steps.push(
+      ['say', 'A', 'Первый снег! Помоги зажечь все огоньки на гирлянде!'],
+      ['lights'],
+      ['hug'],
+      ['say', 'M', 'Теперь на улице совсем тепло и празднично!'],
+      ['finish']
+    );
+  } else if (chapter.id === 'dec') {
     steps.push(
       ['hug'],
       ['kiss'],
@@ -217,7 +215,7 @@ function buildMonthEpisode(chapter, items) {
     },
   ];
 
-  if (isTeaMonth) {
+  if (chapter.id === 'may' || chapter.id === 'jun') {
     scenes.push({
       bg,
       n: chapter.name,
@@ -231,7 +229,7 @@ function buildMonthEpisode(chapter, items) {
     });
   }
 
-  return { scenes, photoUrls };
+  return { scenes, photoItems };
 }
 
 // ============================================================================
@@ -282,13 +280,11 @@ function makeChibiSprite(pal, key, frame, closedEyes) {
   const r = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
   const a = frame ? 1 : 0;
 
-  // Ноги и обувь
   r(p.o, 4, 19, 3, 3); r(p.o, 9, 19, 3, 3);
   r(p.p, 5, 19, 1, 2); r(p.p, 10, 19, 1, 2);
   r(p.o, 3 - a, 21, 5, 3); r(p.o, 9 + a, 21, 5, 3);
   r(p.W, 4 - a, 22, 3, 1); r(p.W, 10 + a, 22, 3, 1);
 
-  // Туловище (all-black стиль как на дороге + металлические детали)
   r(p.o, 3, 12, 10, 8); r(p.c, 4, 13, 8, 6); r(p.d, 4, 17, 8, 2);
   if (isGirl) {
     r(p.W, 6, 13, 4, 1); r('#ff6a8a', 7, 14, 2, 2);
@@ -296,21 +292,17 @@ function makeChibiSprite(pal, key, frame, closedEyes) {
     r(p.W, 6, 13, 1, 3); r(p.W, 9, 13, 1, 3); r(p.d, 5, 16, 6, 1);
   }
 
-  // Руки
   r(p.o, 1, 13, 3, 7); r(p.c, 2, 14, 1, 4); r(p.s, 2, 18, 1, 1);
   r(p.o, 12, 13, 3, 7); r(p.c, 13, 14, 1, 4); r(p.s, 13, 18, 1, 1);
 
-  // Голова и волосы
   r(p.o, 2, 1, 12, 12); r(p.s, 3, 2, 10, 10);
   r(p.h, 2, 1, 12, 5); r(p.h, 2, 6, 2, 4); r(p.h, 12, 6, 2, 4);
   r(p.h, 3, 6, 4, 1); r(p.H, 5, 2, 3, 1);
   if (isGirl) {
-    // Длинные прямые волосы Ани + милый розовый бантик
     r(p.h, 2, 10, 2, 7); r(p.h, 12, 10, 2, 7);
     r(p.h, 14, 4, 2, 12); r(p.H, 14, 5, 1, 4);
     r('#ff5c8a', 13, 3, 3, 2);
   } else {
-    // Объёмные кудряшки Макса
     r(p.h, 1, 2, 1, 4); r(p.h, 14, 2, 1, 4);
     if (p.curly) {
       r(p.h, 3, 0, 10, 2);
@@ -319,7 +311,6 @@ function makeChibiSprite(pal, key, frame, closedEyes) {
     }
   }
 
-  // Глаза и румянец
   if (closedEyes) {
     r(p.e, 5, 8, 2, 1); r(p.e, 9, 8, 2, 1);
   } else {
@@ -333,7 +324,9 @@ function makeChibiSprite(pal, key, frame, closedEyes) {
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const mix = (A, B, t) => `rgb(${A.map((v, i) => lerp(v, B[i], t) | 0)})`;
-const SKY = [[43, 26, 77], [196, 64, 90], [255, 176, 90]];
+const SKY_SUNSET = [[43, 26, 77], [196, 64, 90], [255, 176, 90]];
+const SKY_SPRING = [[124, 162, 232], [238, 186, 214], [255, 224, 210]];
+const SKY_LAKE = [[34, 42, 88], [148, 72, 98], [248, 164, 94]];
 const CHORDS = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 
@@ -392,10 +385,10 @@ export class PixelStoryGame {
     const vx = this.VIG.getContext('2d');
     const gr = vx.createRadialGradient(W / 2, H * 0.42, H * 0.25, W / 2, H * 0.42, H * 0.75);
     gr.addColorStop(0, 'rgba(0,0,0,0)');
-    gr.addColorStop(1, 'rgba(0,0,0,.5)');
+    gr.addColorStop(1, 'rgba(0,0,0,.46)');
     vx.fillStyle = gr;
     vx.fillRect(0, 0, W, H);
-    vx.fillStyle = 'rgba(0,0,0,.07)';
+    vx.fillStyle = 'rgba(0,0,0,.06)';
     for (let y = 0; y < H; y += 2) vx.fillRect(0, y, W, 1);
 
     this.AC = null;
@@ -404,11 +397,11 @@ export class PixelStoryGame {
     this.stp = 0;
 
     this.SC = FULL_DEMO_SCENES;
+    this.photoItems = [];
     this.IM = [];
-    this.cardCoverImg = null;
     this.chapterMeta = null;
     this.isFullDemo = true;
-    this.prog = 2; // Все 3 слота доступны в демо-режиме для показа заказчику
+    this.prog = 2;
 
     this._keys = { left: false, right: false };
     this._pointerDragX = null;
@@ -440,7 +433,10 @@ export class PixelStoryGame {
     this.pour = null;
     this.pouring = false;
     this.catchGame = null;
+    this.rhythmGame = null;
+    this.memoryGame = null;
     this.quizGame = null;
+    this.lightsGame = null;
     this.lt = 0;
     this.op = 0;
     this.PS = [];
@@ -451,15 +447,13 @@ export class PixelStoryGame {
     this.LTOT = 0;
   }
 
-  _loadImages(urls) {
-    this.IM = urls.map((u) => {
+  _loadPhotoItems(items) {
+    this.photoItems = items;
+    this.IM = items.map((it) => {
       const img = new Image();
-      img.src = u;
+      img.src = it.src;
       return img;
     });
-    const cover = new Image();
-    cover.src = STORY_REF_PHOTOS[3] || STORY_REF_PHOTOS[0];
-    this.cardCoverImg = cover;
   }
 
   fit() {
@@ -476,17 +470,27 @@ export class PixelStoryGame {
     this.isFullDemo = Boolean(options.fullDemo);
     this._resetRuntimeState();
 
+    const customerPhotos = chapterItems.filter((it) => it.type === 'image');
+    const allCustomerPhotos = Array.isArray(options.allPhotos) ? options.allPhotos : customerPhotos;
+
     if (this.isFullDemo) {
       this.SC = FULL_DEMO_SCENES;
-      this._loadImages(STORY_REF_PHOTOS);
+      // Для 3 слотов в стартовом демо берём реальные фото заказчика (март, апрель, май/декабрь)!
+      const demoPhotos = [];
+      const pickByCh = (id) => allCustomerPhotos.find((p) => p.chapterId === id);
+      const p1 = pickByCh('mar') || allCustomerPhotos[0];
+      const p2 = pickByCh('may') || allCustomerPhotos[1] || p1;
+      const p3 = pickByCh('apr') || pickByCh('nov') || allCustomerPhotos[2] || p1;
+      [p1, p2, p3].forEach((p) => { if (p) demoPhotos.push(p); });
+      this._loadPhotoItems(demoPhotos);
       this.mode = 'title';
-      this.cur = 2;
+      this.cur = 5;
       this.fa = 1;
       this.fto = 0;
     } else {
       const ep = buildMonthEpisode(chapter, chapterItems);
       this.SC = ep.scenes;
-      this._loadImages(ep.photoUrls);
+      this._loadPhotoItems(ep.photoItems.length > 0 ? ep.photoItems : allCustomerPhotos.slice(0, 1));
       this.mode = 'card';
       this.cur = 0;
       this.card = { i: 0, t: 0, d: 0 };
@@ -509,11 +513,8 @@ export class PixelStoryGame {
     this._pointerDragX = null;
     this._setMus(false);
     this._stopLoop();
-    if (completed) {
-      this.callbacks.onComplete?.(this.chapterMeta);
-    } else {
-      this.callbacks.onExit?.(this.chapterMeta);
-    }
+    if (completed) this.callbacks.onComplete?.(this.chapterMeta);
+    else this.callbacks.onExit?.(this.chapterMeta);
   }
 
   _startLoop() {
@@ -532,14 +533,8 @@ export class PixelStoryGame {
   }
 
   _stopLoop() {
-    if (this.rafId) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
-    if (this.musicTimer) {
-      clearInterval(this.musicTimer);
-      this.musicTimer = null;
-    }
+    if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
+    if (this.musicTimer) { clearInterval(this.musicTimer); this.musicTimer = null; }
   }
 
   // ===== Звук =====
@@ -587,7 +582,7 @@ export class PixelStoryGame {
 
   _sfx(arr) {
     if (this.AC && this.mus) {
-      arr.forEach((f, i) => this._note(f, this.AC.currentTime + i * 0.09, 0.25, 'square', 0.05));
+      arr.forEach((f, i) => this._note(f, this.AC.currentTime + i * 0.08, 0.22, 'square', 0.05));
     }
   }
 
@@ -658,7 +653,8 @@ export class PixelStoryGame {
     }
   }
 
-  // ===== Фоны =====
+  // ===== 6 УНИКАЛЬНЫХ ПИКСЕЛЬНЫХ ЛОКАЦИЙ =====
+  // 0: Концертный клуб
   _bg0(t) {
     const c = this.ctx;
     this._R(0, 0, W, H, '#2a1218');
@@ -677,10 +673,8 @@ export class PixelStoryGame {
       const ex = sx + Math.sin(t * 1.2 + i * 2) * 50;
       c.fillStyle = ['rgba(255,220,140,.13)', 'rgba(255,150,190,.13)', 'rgba(150,200,255,.13)'][i];
       c.beginPath();
-      c.moveTo(sx - 4, 10);
-      c.lineTo(sx + 4, 10);
-      c.lineTo(ex + 34, 330);
-      c.lineTo(ex - 34, 330);
+      c.moveTo(sx - 4, 10); c.lineTo(sx + 4, 10);
+      c.lineTo(ex + 34, 330); c.lineTo(ex - 34, 330);
       c.fill();
     }
     for (let x = 4; x < W; x += 18) {
@@ -704,6 +698,44 @@ export class PixelStoryGame {
     for (let x = 0; x < W; x += 14) this._R(x, 296 + Math.sin(t * 3 + x) * 2, 10, 12, '#0e070a');
   }
 
+  // 1: Весенняя аллея сакуры (Апрель — первый поцелуй)
+  _bg1(t) {
+    for (let i = 0; i < 30; i++) {
+      const k = i / 29;
+      this._R(0, i * 8, W, 8, k < 0.55 ? mix(SKY_SPRING[0], SKY_SPRING[1], k / 0.55) : mix(SKY_SPRING[1], SKY_SPRING[2], (k - 0.55) / 0.45));
+    }
+    // Облачка
+    const cx = ((t * 6) % (W + 80)) - 40;
+    this._R(cx, 54, 38, 10, 'rgba(255,255,255,.75)');
+    this._R(cx + 8, 48, 22, 8, 'rgba(255,255,255,.85)');
+    // Речка вдали
+    this._R(0, 228, W, 38, '#7ab8e8');
+    for (let i = 0; i < 6; i++) {
+      this._R(30 + i * 42 + Math.sin(t * 2 + i) * 6, 236 + (i % 3) * 8, 20, 2, 'rgba(255,255,255,.65)');
+    }
+    // Холм и дорожка
+    this._R(0, 266, W, 104, '#5fa35b');
+    this._R(0, 266, W, 6, '#7bc474');
+    this._R(0, 306, W, 56, '#d9c5a7');
+    this._R(0, 304, W, 4, '#ede0cc');
+    // Скамья
+    this._R(94, 286, 82, 6, '#7a4b2a');
+    this._R(94, 296, 82, 5, '#8f5a34');
+    this._R(100, 286, 4, 20, '#4a2b16');
+    this._R(166, 286, 4, 20, '#4a2b16');
+    // Деревья сакуры по бокам
+    [24, 246].forEach((tx, idx) => {
+      this._R(tx - 6, 178, 12, 132, '#5c3828');
+      this._disc(tx, 146, 42, '#ff8eb8');
+      this._disc(tx + (idx ? -22 : 22), 162, 30, '#ffb4d2');
+      this._disc(tx + (idx ? 14 : -14), 130, 26, '#ffd6e7');
+    });
+    // Парковый фонарь
+    this._R(202, 210, 4, 96, '#2d293e');
+    this._disc(204, 208, 22, 'rgba(255,230,150,.22)');
+    this._disc(204, 208, 6, '#ffe696');
+  }
+
   _pine(x, b, h) {
     this._R(x - 4, b - 30, 8, 30, '#4a2a1a');
     for (let y = b - h, k = 0; y < b - 24; y += 5, k++) {
@@ -712,30 +744,117 @@ export class PixelStoryGame {
     }
   }
 
-  _bg1(t) {
+  // 2: Дача у озера и живой костёр (Май, Июнь)
+  _bg2(t) {
     for (let i = 0; i < 30; i++) {
       const k = i / 29;
-      this._R(0, i * 8, W, 8, k < 0.6 ? mix(SKY[0], SKY[1], k / 0.6) : mix(SKY[1], SKY[2], (k - 0.6) / 0.4));
+      this._R(0, i * 8, W, 8, k < 0.55 ? mix(SKY_LAKE[0], SKY_LAKE[1], k / 0.55) : mix(SKY_LAKE[1], SKY_LAKE[2], (k - 0.55) / 0.45));
+    }
+    this._disc(196, 196, 20, '#ffd382');
+    // Озеро
+    this._R(0, 214, W, 72, '#2d3f6b');
+    for (let i = 0; i < 7; i++) {
+      this._R(178 + Math.sin(t * 2 + i) * 6, 220 + i * 7, 36 - i * 3, 2, 'rgba(255,211,130,.65)');
+    }
+    // Лес и дачный домик
+    this._pine(22, 292, 180);
+    this._pine(58, 292, 130);
+    this._pine(252, 292, 170);
+    // Домик справа
+    this._R(188, 232, 54, 48, '#6e4228');
+    this._R(182, 224, 66, 12, '#3d2218');
+    this._R(202, 246, 16, 16, '#ffcf6e');
+    this._R(209, 246, 2, 16, '#52301b');
+    this._R(202, 253, 16, 2, '#52301b');
+    // Берег
+    this._R(0, 286, W, 84, '#2d4d2c');
+    this._R(0, 286, W, 5, '#467342');
+    // Живой костёр в центре!
+    const fl = Math.sin(t * 14) * 3;
+    this._disc(135, 296, 28, 'rgba(255,140,40,.2)');
+    this._R(124, 304, 22, 5, '#4a2a18');
+    this._R(128, 290 - fl * 0.5, 14, 15 + fl * 0.5, '#ff6b2b');
+    this._R(131, 294 - fl, 8, 10 + fl, '#ffd34d');
+  }
+
+  // 3: Закат на скале + колесо обозрения (Июль, Август — Остров мечты)
+  _bg3(t) {
+    for (let i = 0; i < 30; i++) {
+      const k = i / 29;
+      this._R(0, i * 8, W, 8, k < 0.6 ? mix(SKY_SUNSET[0], SKY_SUNSET[1], k / 0.6) : mix(SKY_SUNSET[1], SKY_SUNSET[2], (k - 0.6) / 0.4));
     }
     this._disc(135, 214, 30, 'rgba(255,217,138,.25)');
     this._disc(135, 214, 22, '#ffd98a');
+    // Вращающееся колесо обозрения вдали!
+    const fx = 212, fy = 178, fr = 42;
+    this.ctx.strokeStyle = 'rgba(42, 22, 68, 0.78)';
+    this.ctx.lineWidth = 2;
+    this.ctx.beginPath();
+    this.ctx.arc(fx, fy, fr, 0, Math.PI * 2);
+    this.ctx.stroke();
+    this._R(fx - 2, fy, 4, 62, '#2a1644');
+    for (let i = 0; i < 8; i++) {
+      const a = t * 0.45 + (i * Math.PI) / 4;
+      const gx = fx + Math.cos(a) * fr;
+      const gy = fy + Math.sin(a) * fr;
+      this._R(gx - 3, gy - 3, 6, 6, i % 2 ? '#ffd34d' : '#ff6a8a');
+    }
     this._R(0, 236, W, 70, '#3d2a63');
     for (let i = 0; i < 8; i++) {
       const w = 34 - i * 3;
       this._R(135 - w / 2 + Math.sin(t * 2 + i) * 4, 240 + i * 5, w, 2, 'rgba(255,217,138,.7)');
     }
-    this._pine(28, 312, 240);
-    this._pine(66, 312, 150);
-    this._pine(250, 312, 200);
-    this._R(0, 304, W, 60, '#c8642a');
+    this._pine(28, 312, 230);
+    this._pine(64, 312, 150);
+    this._R(0, 304, W, 64, '#c8642a');
     for (let y = 316; y < 364; y += 12) this._R(0, y, W, 3, '#a84e20');
-    this._R(60, 304, 2, 60, '#8a3d18');
-    this._R(180, 304, 2, 60, '#8a3d18');
     this._R(0, 300, W, 6, '#6b8f2a');
     this._R(0, 300, W, 2, '#9bbf3a');
   }
 
-  _bg2(t) {
+  // 4: Уютная осенняя кофейня с дождём за окном (Сентябрь, Октябрь)
+  _bg4(t) {
+    // Стены кофейни
+    this._R(0, 0, W, H, '#3a221c');
+    for (let x = 0; x < W; x += 24) this._R(x, 0, 2, 300, '#2e1a15');
+    // Большое окно в центре
+    this._R(28, 44, 214, 174, '#1b1312');
+    this._R(34, 50, 202, 162, '#48526e');
+    // Осенние деревья за окном
+    this._disc(78, 170, 34, '#d96b27');
+    this._disc(142, 160, 38, '#e89b2d');
+    this._disc(200, 174, 30, '#c2412c');
+    // Капли дождя по стеклу!
+    for (let i = 0; i < 24; i++) {
+      const rx = 38 + ((i * 37) % 192);
+      const ry = 54 + (((i * 29 + t * 90) | 0) % 150);
+      this._R(rx, ry, 2, 8, 'rgba(200, 228, 255, 0.55)');
+    }
+    // Переплёт окна
+    this._R(133, 50, 4, 162, '#2b1915');
+    this._R(34, 130, 202, 4, '#2b1915');
+    // Висящие тёплые лампочки Эдисона
+    [68, 135, 202].forEach((lx, i) => {
+      const sw = Math.sin(t * 2 + i) * 2;
+      this._R(lx, 0, 2, 34, '#140c0a');
+      this._disc(lx + sw, 38, 18, 'rgba(255,205,110,.2)');
+      this._disc(lx + sw, 38, 5, '#ffd98a');
+    });
+    // Подоконник, пол и столик с дымящимися кружками
+    this._R(0, 298, W, 70, '#593424');
+    this._R(0, 298, W, 5, '#7a4a33');
+    this._R(112, 278, 46, 6, '#8f593c');
+    this._R(132, 284, 6, 22, '#5c3622');
+    // Две кружки какао с паром
+    [120, 142].forEach((cx, i) => {
+      this._R(cx, 268, 10, 10, i ? '#ff8ab8' : '#ffd34d');
+      const sy = ((t * 14 + i * 7) % 12) | 0;
+      this._R(cx + 4, 262 - sy, 2, 4, 'rgba(255,255,255,.55)');
+    });
+  }
+
+  // 5: Зимний ночной город со снегом и новогодней ёлкой (Ноябрь, Декабрь)
+  _bg5(t) {
     for (let i = 0; i < 30; i++) this._R(0, i * 12, W, 12, mix([10, 12, 40], [52, 50, 110], i / 29));
     this.STARS.forEach((s) => {
       if (((t * 2 + s[2] * 9) | 0) % 3) this._R(s[0], s[1], 1.5, 1.5, '#fff');
@@ -747,11 +866,21 @@ export class PixelStoryGame {
       this._R(b.x, y0, b.w, b.h, '#141838');
       b.win.forEach((w) => this._R(b.x + w[0], y0 + w[1], 4, 6, w[2] ? '#ffc65a' : '#1d2250'));
     });
+    // Новогодняя ёлка слева с мигающей гирляндой!
+    this._pine(46, 330, 128);
+    this._R(44, 196, 5, 5, '#ffd34d');
+    const gCols = ['#ff6a8a', '#ffd34d', '#74dca5', '#8ad0ff'];
+    for (let i = 0; i < 8; i++) {
+      const gx = 30 + (i % 3) * 14 + (i % 2) * 4;
+      const gy = 224 + i * 11;
+      const lit = (((t * 3) | 0) + i) % 2 === 0;
+      this._R(gx, gy, 4, 4, lit ? gCols[i % gCols.length] : '#1c3326');
+    }
     this._R(0, 330, W, 40, '#1a1d44');
     this._R(0, 330, W, 4, '#e8ecff');
-    this._R(200, 270, 3, 60, '#333');
-    this._disc(201, 268, 30, 'rgba(255,200,100,.10)');
-    this._disc(201, 268, 5, '#ffd98a');
+    this._R(204, 270, 3, 60, '#333');
+    this._disc(205, 268, 30, 'rgba(255,200,100,.12)');
+    this._disc(205, 268, 5, '#ffd98a');
   }
 
   // ===== Логика сцен =====
@@ -801,6 +930,20 @@ export class PixelStoryGame {
     this.dlg = { who, L, n: 0, len: L.reduce((a, l) => a + l.length, 0) };
   }
 
+  _openPhotoReveal(indices) {
+    if (!this.IM.length) {
+      this._adv();
+      return;
+    }
+    this._sfx([980, 660]);
+    this.ph = {
+      list: indices,
+      cursor: 0,
+      t: 0,
+      flash: 1,
+    };
+  }
+
   _initStep(s) {
     const k = s[0];
     if (k === 'walk') {
@@ -818,7 +961,11 @@ export class PixelStoryGame {
       this.EM = { w: s[1], k: s[2], t: 1.4 };
       this._adv();
     } else if (k === 'photo') {
-      this.ph = { i: s[1], c: s[2], t: 0 };
+      const idx = Math.min(s[1] || 0, Math.max(0, this.IM.length - 1));
+      this._openPhotoReveal([idx]);
+    } else if (k === 'photoDeck') {
+      const allIdx = this.IM.map((_, idx) => idx);
+      this._openPhotoReveal(allIdx);
     } else if (k === 'kiss') {
       this.hug = 1;
       this.M.tx = 116;
@@ -857,15 +1004,62 @@ export class PixelStoryGame {
         this.PS = [];
         this.fto = 0;
       });
+    } else if (k === 'rhythm') {
+      this._go(() => {
+        this.mode = 'rhythm';
+        this.rhythmGame = {
+          hits: 0,
+          goal: 3,
+          ring: 1,
+          speed: 0.72,
+          msg: '',
+          msgT: 0,
+          msgCol: '#74dca5',
+          won: false,
+          wonT: 0,
+        };
+        this.PS = [];
+        this.fto = 0;
+      });
+    } else if (k === 'memory') {
+      const syms = ['♥', '♥', '★', '★', '☀', '☀'];
+      for (let i = syms.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [syms[i], syms[j]] = [syms[j], syms[i]];
+      }
+      this._go(() => {
+        this.mode = 'memory';
+        this.memoryGame = {
+          cards: syms.map((sym) => ({ sym, open: false, matched: false })),
+          picked: [],
+          lockT: 0,
+          won: false,
+          wonT: 0,
+        };
+        this.PS = [];
+        this.fto = 0;
+      });
     } else if (k === 'quiz') {
       this._go(() => {
         this.mode = 'quiz';
-        this.quizGame = {
-          idx: 0,
-          score: 0,
-          feedback: null,
-          fbT: 0,
-          ok: false,
+        this.quizGame = { idx: 0, score: 0, feedback: null, fbT: 0, ok: false };
+        this.PS = [];
+        this.fto = 0;
+      });
+    } else if (k === 'lights') {
+      this._go(() => {
+        this.mode = 'lights';
+        this.lightsGame = {
+          bulbs: [
+            { x: 52, y: 170, lit: false, col: '#ff6a8a' },
+            { x: 135, y: 145, lit: false, col: '#ffd34d' },
+            { x: 218, y: 170, lit: false, col: '#74dca5' },
+            { x: 74, y: 268, lit: false, col: '#8ad0ff' },
+            { x: 196, y: 268, lit: false, col: '#ff9ec4' },
+            { x: 135, y: 318, lit: false, col: '#ffd34d' },
+          ],
+          won: false,
+          wonT: 0,
         };
         this.PS = [];
         this.fto = 0;
@@ -941,6 +1135,76 @@ export class PixelStoryGame {
     this._adv();
   }
 
+  _hitRhythm() {
+    const rg = this.rhythmGame;
+    if (!rg || rg.won) return;
+    // Зелёная зона попадания: ring от 0.16 до 0.44
+    if (rg.ring >= 0.14 && rg.ring <= 0.46) {
+      rg.hits++;
+      rg.msg = rg.hits >= rg.goal ? 'В САМОЕ СЕРДЦЕ!' : 'ТОЧНО В РИТМ! ♥';
+      rg.msgCol = '#3ddc84';
+      rg.msgT = 0.85;
+      rg.ring = 1;
+      rg.speed += 0.12;
+      this._sfx([587, 784, 1046]);
+      this._boom(W / 2, 224, 24, ['#ff6a8a', '#ffd34d', '#fff']);
+      if (rg.hits >= rg.goal) {
+        rg.won = true;
+        rg.wonT = 1.4;
+      }
+    } else {
+      rg.msg = 'ПОЧТИ! ЕЩЁ РАЗ';
+      rg.msgCol = '#ff6a6a';
+      rg.msgT = 0.7;
+      rg.ring = 1;
+      this._sfx([280, 240]);
+    }
+  }
+
+  _flipMemoryCard(idx) {
+    const mg = this.memoryGame;
+    if (!mg || mg.won || mg.lockT > 0) return;
+    const card = mg.cards[idx];
+    if (card.open || card.matched) return;
+    card.open = true;
+    mg.picked.push(idx);
+    this._sfx([520]);
+
+    if (mg.picked.length === 2) {
+      const [a, b] = mg.picked;
+      if (mg.cards[a].sym === mg.cards[b].sym) {
+        mg.cards[a].matched = true;
+        mg.cards[b].matched = true;
+        mg.picked = [];
+        this._sfx([659, 880]);
+        this._boom(W / 2, 230, 18, ['#ffd36a', '#ff6a8a', '#74dca5']);
+        if (mg.cards.every((c) => c.matched)) {
+          mg.won = true;
+          mg.wonT = 1.3;
+          this._sfx([523, 659, 784, 1046]);
+        }
+      } else {
+        mg.lockT = 0.7;
+      }
+    }
+  }
+
+  _lightBulb(idx) {
+    const lg = this.lightsGame;
+    if (!lg || lg.won) return;
+    const b = lg.bulbs[idx];
+    if (b.lit) return;
+    b.lit = true;
+    this._sfx([523 + idx * 75, 784 + idx * 60]);
+    this._boom(b.x, b.y, 14, [b.col, '#ffffff', '#ffd34d']);
+    if (lg.bulbs.every((it) => it.lit)) {
+      lg.won = true;
+      lg.wonT = 1.35;
+      this._sfx([523, 659, 784, 1046]);
+      this._boom(W / 2, 200, 32, ['#ffd34d', '#ff6a8a', '#74dca5', '#fff']);
+    }
+  }
+
   _answerQuiz(optIdx) {
     const qg = this.quizGame;
     if (!qg || qg.feedback) return;
@@ -955,7 +1219,7 @@ export class PixelStoryGame {
     }
     qg.ok = ok;
     qg.feedback = ok ? item.ok : item.bad;
-    qg.fbT = 1.6;
+    qg.fbT = 1.5;
   }
 
   _releasePour() {
@@ -971,8 +1235,7 @@ export class PixelStoryGame {
         this._sfx([660, 880, 1100]);
         for (let i = 0; i < 40; i++) {
           this.PS.push({
-            x: W / 2,
-            y: 200,
+            x: W / 2, y: 200,
             vx: (Math.random() - 0.5) * 160,
             vy: -Math.random() * 130,
             l: 1.6,
@@ -986,9 +1249,16 @@ export class PixelStoryGame {
 
   _tap() {
     if (this.mode === 'scene' && this.ph) {
-      if (this.ph.t > 0.7) {
-        this.ph = null;
-        this._adv();
+      if (this.ph.t > 0.65) {
+        if (this.ph.cursor + 1 < this.ph.list.length) {
+          this.ph.cursor++;
+          this.ph.t = 0;
+          this.ph.flash = 0.85;
+          this._sfx([980, 660]);
+        } else {
+          this.ph = null;
+          this._adv();
+        }
       }
       return;
     }
@@ -997,6 +1267,8 @@ export class PixelStoryGame {
       else this._adv();
     } else if (this.mode === 'pour' && !this.pour) {
       this.pouring = true;
+    } else if (this.mode === 'rhythm') {
+      this._hitRhythm();
     } else if (this.mode === 'letter' && !this.op) {
       this.op = 1;
       this._sfx([392, 523]);
@@ -1012,16 +1284,19 @@ export class PixelStoryGame {
     }
     if (this.toast > 0) this.toast -= dt;
 
+    // Атмосферные частицы под каждую из 6 локаций
     if (this.mode === 'title' || this.mode === 'scene' || this.mode === 'letter' || this.mode === 'done') {
-      const bgIdx = this.mode === 'scene' ? (this.SC[this.cur]?.bg ?? this.cur) : 2;
-      if (Math.random() < dt * (bgIdx === 2 ? 28 : bgIdx === 1 ? 6 : 12)) {
-        this.PS.push(
-          bgIdx === 2
-            ? { x: Math.random() * W, y: -4, vx: -8, vy: 25 + Math.random() * 20, l: 14, col: '#fff', z: 2 }
-            : bgIdx === 1
-              ? { x: Math.random() * W, y: -4, vx: -22, vy: 22 + Math.random() * 10, l: 14, col: '#e07a2a', z: 3 }
-              : { x: Math.random() * W, y: 340, vx: 0, vy: -30, l: 3, col: ['#ffd36a', '#ff6a8a', '#8ad0ff'][(Math.random() * 3) | 0], z: 2 }
-        );
+      const bgIdx = this.mode === 'scene' ? (this.SC[this.cur]?.bg ?? 0) : 5;
+      if (bgIdx === 5 && Math.random() < dt * 26) {
+        this.PS.push({ x: Math.random() * W, y: -4, vx: -8, vy: 25 + Math.random() * 20, l: 14, col: '#fff', z: 2 });
+      } else if (bgIdx === 1 && Math.random() < dt * 14) {
+        this.PS.push({ x: Math.random() * W, y: -4, vx: -16, vy: 18 + Math.random() * 14, l: 14, col: Math.random() < 0.5 ? '#ff9ec4' : '#ffd6e7', z: 3 });
+      } else if (bgIdx === 2 && Math.random() < dt * 12) {
+        this.PS.push({ x: 126 + Math.random() * 18, y: 292, vx: (Math.random() - 0.5) * 16, vy: -26 - Math.random() * 18, l: 2.2, col: '#ffd34d', z: 2 });
+      } else if (bgIdx === 3 && Math.random() < dt * 6) {
+        this.PS.push({ x: Math.random() * W, y: -4, vx: -20, vy: 20 + Math.random() * 10, l: 14, col: '#ffd36a', z: 2 });
+      } else if (bgIdx === 0 && Math.random() < dt * 10) {
+        this.PS.push({ x: Math.random() * W, y: 340, vx: 0, vy: -30, l: 3, col: ['#ffd36a', '#ff6a8a', '#8ad0ff'][(Math.random() * 3) | 0], z: 2 });
       }
     }
 
@@ -1035,31 +1310,20 @@ export class PixelStoryGame {
 
     if (this.mode === 'card') {
       this.card.t += dt;
-      if (this.card.t > 1.5 && !this.card.d) {
+      if (this.card.t > 1.45 && !this.card.d) {
         this.card.d = 1;
-        this._go(() => {
-          this._load(this.card.i);
-          this.fto = 0;
-        });
+        this._go(() => { this._load(this.card.i); this.fto = 0; });
       }
     }
 
     if (this.mode === 'scene') {
-      const bgIdx = this.SC[this.cur]?.bg ?? this.cur;
-      if (this.ph) this.ph.t += dt;
-      if (this.EM && (this.EM.t -= dt) <= 0) this.EM = null;
-      if (Math.random() < dt * 5) {
-        this.PS.push({
-          x: (this.M.x + this.A.x) / 2 + (Math.random() - 0.5) * 90,
-          y: [300, 250, 290][bgIdx] - Math.random() * 80,
-          vx: 0,
-          vy: -8,
-          l: 1.3,
-          col: '#ffe9a8',
-          z: 2,
-        });
+      const bgIdx = this.SC[this.cur]?.bg ?? 0;
+      if (this.ph) {
+        this.ph.t += dt;
+        if (this.ph.flash > 0) this.ph.flash = Math.max(0, this.ph.flash - dt * 3.4);
       }
-      if (bgIdx === 2 && Math.random() < dt * 0.35) {
+      if (this.EM && (this.EM.t -= dt) <= 0) this.EM = null;
+      if (bgIdx === 5 && Math.random() < dt * 0.35) {
         this.PS.push({ x: W * 0.8, y: 20, vx: -130, vy: 55, l: 0.7, col: '#fff', z: 2 });
       }
       this._moveActor(this.M, dt);
@@ -1110,34 +1374,20 @@ export class PixelStoryGame {
       const cg = this.catchGame;
       if (cg.won) {
         cg.wonT -= dt;
-        if (cg.wonT <= 0) {
-          this._go(() => {
-            this.mode = 'scene';
-            this._adv();
-            this.fto = 0;
-          });
-        }
+        if (cg.wonT <= 0) this._go(() => { this.mode = 'scene'; this._adv(); this.fto = 0; });
       } else {
         const spd = 155;
         if (this._keys.left) cg.px -= spd * dt;
         if (this._keys.right) cg.px += spd * dt;
-        if (this._pointerDragX !== null) {
-          cg.px = lerp(cg.px, this._pointerDragX, Math.min(1, dt * 14));
-        }
+        if (this._pointerDragX !== null) cg.px = lerp(cg.px, this._pointerDragX, Math.min(1, dt * 14));
         cg.px = Math.max(28, Math.min(W - 28, cg.px));
 
         cg.spawnT -= dt;
         if (cg.spawnT <= 0) {
           cg.spawnT = 0.65;
           const isTicket = cg.score >= cg.goal - 1 || Math.random() < 0.35;
-          cg.items.push({
-            x: 28 + Math.random() * (W - 56),
-            y: 78,
-            vy: 82 + Math.random() * 48,
-            kind: isTicket ? 'ticket' : 'heart',
-          });
+          cg.items.push({ x: 28 + Math.random() * (W - 56), y: 78, vy: 82 + Math.random() * 48, kind: isTicket ? 'ticket' : 'heart' });
         }
-
         cg.items = cg.items.filter((it) => {
           it.y += it.vy * dt;
           if (it.y >= 340 && it.y <= 398 && Math.abs(it.x - cg.px) < 30) {
@@ -1146,7 +1396,7 @@ export class PixelStoryGame {
             this._boom(it.x, it.y, 12, ['#ffd36a', '#ff6a8a', '#fff']);
             if (cg.score >= cg.goal) {
               cg.won = true;
-              cg.wonT = 1.5;
+              cg.wonT = 1.4;
               this._sfx([523, 659, 784, 1046]);
               this._boom(W / 2, 240, 32, ['#ffd36a', '#ff6a8a', '#74dca5', '#fff']);
             }
@@ -1154,6 +1404,33 @@ export class PixelStoryGame {
           }
           return it.y < 430;
         });
+      }
+    }
+
+    if (this.mode === 'rhythm' && this.rhythmGame) {
+      const rg = this.rhythmGame;
+      if (rg.msgT > 0) rg.msgT -= dt;
+      if (rg.won) {
+        rg.wonT -= dt;
+        if (rg.wonT <= 0) this._go(() => { this.mode = 'scene'; this._adv(); this.fto = 0; });
+      } else {
+        rg.ring -= rg.speed * dt;
+        if (rg.ring <= 0.05) rg.ring = 1;
+      }
+    }
+
+    if (this.mode === 'memory' && this.memoryGame) {
+      const mg = this.memoryGame;
+      if (mg.lockT > 0) {
+        mg.lockT -= dt;
+        if (mg.lockT <= 0) {
+          mg.picked.forEach((i) => { mg.cards[i].open = false; });
+          mg.picked = [];
+        }
+      }
+      if (mg.won) {
+        mg.wonT -= dt;
+        if (mg.wonT <= 0) this._go(() => { this.mode = 'scene'; this._adv(); this.fto = 0; });
       }
     }
 
@@ -1165,13 +1442,17 @@ export class PixelStoryGame {
           qg.feedback = null;
           qg.idx++;
           if (qg.idx >= QUIZ_QUESTIONS.length) {
-            this._go(() => {
-              this.mode = 'scene';
-              this._adv();
-              this.fto = 0;
-            });
+            this._go(() => { this.mode = 'scene'; this._adv(); this.fto = 0; });
           }
         }
+      }
+    }
+
+    if (this.mode === 'lights' && this.lightsGame) {
+      const lg = this.lightsGame;
+      if (lg.won) {
+        lg.wonT -= dt;
+        if (lg.wonT <= 0) this._go(() => { this.mode = 'scene'; this._adv(); this.fto = 0; });
       }
     }
 
@@ -1189,6 +1470,11 @@ export class PixelStoryGame {
   }
 
   // ===== Отрисовка =====
+  _drawBg(idx) {
+    const fns = [this._bg0, this._bg1, this._bg2, this._bg3, this._bg4, this._bg5];
+    (fns[idx] || this._bg0).call(this, this.t);
+  }
+
   _drawParts() {
     this.PS.forEach((p) => {
       if (p.h) this._heart(p.x, p.y, p.col, 2);
@@ -1211,22 +1497,48 @@ export class PixelStoryGame {
     this.ctx.restore();
   }
 
+  // 📸 КИНЕМАТОГРАФИЧНОЕ ПРОЯВЛЕНИЕ РЕАЛЬНОЙ ФОТОГРАФИИ ЗАКАЗЧИКА
   _drawPh() {
     if (!this.ph) return;
-    const e = Math.min(1, this.ph.t / 0.9);
-    const k = 1 - Math.pow(1 - e, 3);
-    const y = lerp(-200, 205, k) + Math.sin(this.t * 1.5) * 3;
-    this._R(0, 0, W, H, `rgba(10,5,20,${0.6 * k})`);
+    const photoIdx = this.ph.list[this.ph.cursor];
+    const item = this.photoItems[photoIdx] || {};
+    const im = this.IM[photoIdx];
+
+    const e = Math.min(1, this.ph.t / 0.65);
+    // Пружинистый вылет снизу-вверх как из настоящего Polaroid-фотоаппарата!
+    const bounce = 1 - Math.pow(1 - e, 3);
+    const y = lerp(H + 140, 214, bounce) + Math.sin(this.t * 1.8) * 3;
+    const tilt = lerp(0.18, -0.045, bounce) + Math.sin(this.t * 1.2) * 0.015;
+    const develop = Math.min(1, Math.max(0, (this.ph.t - 0.12) / 0.75));
+
+    this._R(0, 0, W, H, `rgba(10, 6, 22, ${0.72 * bounce})`);
+
+    // Задняя карточка стопки, если фото в месяце больше одного
+    if (this.ph.list.length > 1) {
+      this.ctx.save();
+      this.ctx.translate(W / 2 + 6, y + 6);
+      this.ctx.rotate(0.05);
+      this.ctx.fillStyle = '#ddd5c5';
+      this.ctx.fillRect(-84, -126, 168, 252);
+      this.ctx.restore();
+    }
+
     this.ctx.save();
     this.ctx.translate(W / 2, y);
-    this.ctx.rotate(-0.06 + Math.sin(this.t * 1.2) * 0.02);
-    this.ctx.fillStyle = 'rgba(0,0,0,.35)';
-    this.ctx.fillRect(-84, -118, 168, 236);
-    this.ctx.fillStyle = '#f8f4ea';
-    this.ctx.fillRect(-80, -114, 160, 228);
-    const im = this.IM[this.ph.i % this.IM.length];
+    this.ctx.rotate(tilt);
+
+    // Тень и рамка Polaroid
+    this.ctx.fillStyle = 'rgba(0,0,0,.45)';
+    this.ctx.fillRect(-88, -126, 176, 260);
+    this.ctx.fillStyle = '#faf6ee';
+    this.ctx.fillRect(-84, -130, 168, 256);
+
+    // Область фото (148×178)
+    const boxW = 148, boxH = 178, bx = -74, by = -118;
+    this.ctx.fillStyle = '#1b1628';
+    this.ctx.fillRect(bx, by, boxW, boxH);
+
     if (im && im.complete && im.naturalWidth) {
-      const boxW = 140, boxH = 184;
       const ir = im.naturalWidth / im.naturalHeight;
       const br = boxW / boxH;
       let sx = 0, sy = 0, sw = im.naturalWidth, sh = im.naturalHeight;
@@ -1237,17 +1549,47 @@ export class PixelStoryGame {
         sh = im.naturalWidth / br;
         sy = (im.naturalHeight - sh) / 2;
       }
-      this.ctx.drawImage(im, sx, sy, sw, sh, -70, -104, boxW, boxH);
+      this.ctx.drawImage(im, sx, sy, sw, sh, bx, by, boxW, boxH);
     }
-    this.ctx.fillStyle = 'rgba(255,230,160,.85)';
-    this.ctx.fillRect(-24, -124, 48, 14);
-    this._T(this.ph.c, 0, 84, '#3a2a2a', 8, 'center');
+
+    // Эффект «проявления» Polaroid + глянцевый блик
+    if (develop < 1) {
+      this.ctx.fillStyle = `rgba(255, 246, 232, ${(1 - develop) * 0.88})`;
+      this.ctx.fillRect(bx, by, boxW, boxH);
+    }
+    const sheenX = lerp(-120, 140, Math.min(1, this.ph.t / 1.1));
+    this.ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    this.ctx.fillRect(sheenX, by, 18, boxH);
+
+    // Скотч сверху + штамп даты
+    this.ctx.fillStyle = 'rgba(255, 224, 140, 0.85)';
+    this.ctx.fillRect(-26, -138, 52, 14);
+    const dateTag = item.tag || `${this.chapterMeta?.name || '2026'}`;
+    this._R(-72, -114, Math.min(116, dateTag.length * 7 + 12), 14, 'rgba(20,16,42,0.82)');
+    this._T(dateTag.slice(0, 15), -66, -111, '#ffd34d', 6, 'left');
+
+    // Подпись заказчика (аккуратный перенос до 2 строк)
+    const capLines = wrapText(item.caption || 'Наш момент ♥', 18).slice(0, 2);
+    capLines.forEach((line, idx) => {
+      this._T(line, 0, 72 + idx * 14, '#2d2024', 7, 'center');
+    });
+
+    // Счётчик фото, если их несколько в месяце
+    if (this.ph.list.length > 1) {
+      this._T(`${this.ph.cursor + 1}/${this.ph.list.length}`, 70, 108, '#9a8b86', 6, 'right');
+    }
     this.ctx.restore();
 
-    if (this.ph.t > 0.7 && (((this.t * 2) | 0) % 2)) {
-      this._T('нажми, чтобы продолжить', W / 2, 448, '#fff', 8, 'center');
+    // Белая вспышка фотоаппарата при вылете кадра!
+    if (this.ph.flash > 0) {
+      this._R(0, 0, W, H, `rgba(255, 252, 240, ${this.ph.flash * 0.85})`);
     }
-    if (Math.random() < 0.2) {
+
+    if (this.ph.t > 0.65 && (((this.t * 2) | 0) % 2)) {
+      const hint = this.ph.cursor + 1 < this.ph.list.length ? 'нажми — следующее фото' : 'нажми, чтобы продолжить';
+      this._T(hint, W / 2, 444, '#ffd34d', 8, 'center');
+    }
+    if (Math.random() < 0.22) {
       this.PS.push({ h: 1, x: 40 + Math.random() * 190, y: 420, vx: 0, vy: -30, l: 3, col: '#ff6a8a' });
     }
   }
@@ -1264,7 +1606,7 @@ export class PixelStoryGame {
   }
 
   _drawTitle() {
-    this._bg2(this.t);
+    this._bg5(this.t);
     this._R(0, 0, W, H, 'rgba(8,6,20,.4)');
     this._R(0, 352, W, 130, '#0b0a14');
     this._R(0, 350, W, 2, '#e8ecff');
@@ -1284,30 +1626,20 @@ export class PixelStoryGame {
       this._startScene(0);
     });
     this.SC.forEach((s, i) => {
-      const unlocked = i <= this.prog;
       this._B(
-        20,
-        402 + i * 22,
-        230,
-        18,
-        `СЛОТ 0${i + 1}  ${unlocked ? s.n : '???'}`,
-        () => {
-          if (unlocked) {
-            this._setMus(true);
-            this._startScene(i);
-          }
-        },
-        unlocked ? '#3a3560' : '#1c1a2e',
-        unlocked ? '#fff' : '#666'
+        20, 402 + i * 22, 230, 18,
+        `СЛОТ 0${i + 1}  ${s.n}`,
+        () => { this._setMus(true); this._startScene(i); },
+        '#3a3560', '#fff'
       );
     });
     this._drawHud();
   }
 
   _drawScene() {
-    const bgIdx = this.SC[this.cur]?.bg ?? this.cur;
-    [this._bg0, this._bg1, this._bg2][bgIdx].call(this, this.t);
-    const gy = [352, 302, 334][bgIdx];
+    const bgIdx = this.SC[this.cur]?.bg ?? 0;
+    this._drawBg(bgIdx);
+    const gy = [352, 332, 336, 304, 338, 334][bgIdx] || 334;
     this._drawParts();
     this._drawActor(this.M, 'M', gy, 4);
     this._drawActor(this.A, 'A', gy, 4);
@@ -1357,11 +1689,11 @@ export class PixelStoryGame {
   }
 
   _drawPour() {
-    this._R(0, 0, W, H, '#17101c');
-    for (let y = 0; y < H; y += 12) this._R(0, y, W, 1, '#201528');
-    this._T('МИНИ-ИГРА', W / 2, 46, '#ffd34d', 12, 'center');
-    this._T('держи, чтобы налить чай', W / 2, 72, '#fff', 8, 'center');
-    this._T('отпусти на зелёной линии', W / 2, 86, '#aaa', 8, 'center');
+    this._bg2(this.t);
+    this._R(0, 0, W, H, 'rgba(18, 12, 24, 0.78)');
+    this._T('НАЛЕЙ ЧАЙ', W / 2, 44, '#ffd34d', 12, 'center');
+    this._T('держи, чтобы налить', W / 2, 70, '#fff', 8, 'center');
+    this._T('отпусти на зелёной линии', W / 2, 84, '#b8b0d8', 8, 'center');
     const gx = 95, gy = 128, gw = 80, gh = 180;
     this._R(gx - 4, gy - 4, gw + 8, gh + 8, '#9ab4c8');
     this._R(gx, gy, gw, gh, '#17101c');
@@ -1377,23 +1709,20 @@ export class PixelStoryGame {
 
   _drawCatch() {
     const cg = this.catchGame;
-    this._R(0, 0, W, H, '#1a1026');
-    for (let y = 0; y < H; y += 14) this._R(0, y, W, 1, '#261838');
+    this._bg0(this.t);
+    this._R(0, 0, W, H, 'rgba(14, 8, 24, 0.72)');
     this._T(cg.title, W / 2, 40, '#ffd34d', 10, 'center');
-    this._T('води пальцем или ◀ ▶', W / 2, 58, '#b4abd6', 8, 'center');
+    this._T('води пальцем или ◀ ▶', W / 2, 58, '#d4cce8', 8, 'center');
     this._T(`ПОЙМАНО: ${cg.score}/${cg.goal}`, W / 2, 76, '#74dca5', 8, 'center');
 
-    // Пол сцены
     this._R(0, 404, W, 76, '#120b1d');
     this._R(0, 402, W, 3, '#ffd34d');
 
-    // Падающие предметы
     cg.items.forEach((it) => {
       if (it.kind === 'ticket') this._ticket(it.x, it.y);
       else this._heart(it.x - 7, it.y - 6, '#ff6a8a', 3);
     });
 
-    // Игрок (Макс)
     const moving = this._keys.left || this._keys.right || this._pointerDragX !== null;
     this._drawActor({ x: cg.px, dir: this._keys.left ? -1 : 1, w: moving ? 1 : 0 }, 'M', 404, 3);
 
@@ -1406,10 +1735,83 @@ export class PixelStoryGame {
     this._drawHud();
   }
 
+  // 💓 МИНИ-ИГРА: ПОЙМАЙ РИТМ СЕРДЦА (Апрель — 03.04)
+  _drawRhythm() {
+    const rg = this.rhythmGame;
+    this._bg1(this.t);
+    this._R(0, 0, W, H, 'rgba(24, 12, 34, 0.74)');
+    this._T('РИТМ СЕРДЦА', W / 2, 44, '#ff8ab8', 12, 'center');
+    this._T('нажми, когда кольцо', W / 2, 70, '#fff', 8, 'center');
+    this._T('войдёт в зелёную зону', W / 2, 84, '#74dca5', 8, 'center');
+    this._T(`ПОПАДАНИЙ: ${rg.hits}/${rg.goal}`, W / 2, 108, '#ffd34d', 8, 'center');
+
+    const cx = W / 2, cy = 228;
+    // Зелёная целевая зона
+    this.ctx.strokeStyle = '#3ddc84';
+    this.ctx.lineWidth = 6;
+    this.ctx.beginPath();
+    this.ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+    this.ctx.stroke();
+
+    // Сжимающееся кольцо ритма
+    const curR = 16 + rg.ring * 78;
+    const inZone = rg.ring >= 0.14 && rg.ring <= 0.46;
+    this.ctx.strokeStyle = inZone ? '#ffd34d' : '#ff6a8a';
+    this.ctx.lineWidth = 4;
+    this.ctx.beginPath();
+    this.ctx.arc(cx, cy, curR, 0, Math.PI * 2);
+    this.ctx.stroke();
+
+    // Пульсирующее сердце в центре
+    const hs = inZone ? 7 : 6;
+    this._heart(cx - hs * 2.5, cy - hs * 2.5, '#ff4f7a', hs);
+
+    this._drawActor({ x: 80, dir: 1, w: 0 }, 'M', 428, 3);
+    this._drawActor({ x: 190, dir: -1, w: 0 }, 'A', 428, 3);
+
+    if (rg.msgT > 0) {
+      this._T(rg.msg, W / 2, 336, rg.msgCol, 10, 'center');
+    } else {
+      this._B(55, 348, 160, 28, 'ПОЙМАТЬ ♥', () => this._hitRhythm(), '#ff6a8a', '#fff');
+    }
+    this._drawParts();
+    this._drawHud();
+  }
+
+  // 🃏 МИНИ-ИГРА: НАЙДИ ПАРЫ МОМЕНТОВ (Июль, Август)
+  _drawMemory() {
+    const mg = this.memoryGame;
+    this._bg3(this.t);
+    this._R(0, 0, W, H, 'rgba(18, 12, 36, 0.78)');
+    this._T('НАЙДИ ПАРЫ', W / 2, 44, '#ffd34d', 12, 'center');
+    this._T('открой 3 пары символов', W / 2, 70, '#d4cce8', 8, 'center');
+
+    const startX = 24, startY = 114, cw = 68, ch = 84, gap = 9;
+    mg.cards.forEach((card, i) => {
+      const col = i % 3;
+      const row = (i / 3) | 0;
+      const x = startX + col * (cw + gap);
+      const y = startY + row * (ch + gap);
+      const shown = card.open || card.matched;
+      const bgCol = card.matched ? '#3ddc84' : shown ? '#faf6ee' : '#3a3560';
+      const txtCol = card.matched ? '#14102a' : shown ? '#ff4f7a' : '#ffd34d';
+      this._B(x, y, cw, ch, shown ? card.sym : '?', () => this._flipMemoryCard(i), bgCol, txtCol);
+    });
+
+    if (mg.won) {
+      this._R(24, 316, 222, 44, '#000');
+      this._R(26, 318, 218, 40, '#74dca5');
+      this._T('ВСЕ ПАРЫ НАЙДЕНЫ!', W / 2, 334, '#14102a', 9, 'center');
+    }
+    this._drawParts();
+    this._drawHud();
+  }
+
+  // ❓ МИНИ-ИГРА: КВИЗ О НАС (Сентябрь, Октябрь)
   _drawQuiz() {
     const qg = this.quizGame;
-    this._R(0, 0, W, H, '#15122b');
-    for (let y = 0; y < H; y += 16) this._R(0, y, W, 1, '#201b3d');
+    this._bg4(this.t);
+    this._R(0, 0, W, H, 'rgba(20, 12, 18, 0.78)');
     this._T('КВИЗ О НАС', W / 2, 42, '#ffd34d', 12, 'center');
     this._T(`ВОПРОС ${Math.min(qg.idx + 1, QUIZ_QUESTIONS.length)}/${QUIZ_QUESTIONS.length}`, W / 2, 66, '#74dca5', 8, 'center');
 
@@ -1436,8 +1838,48 @@ export class PixelStoryGame {
     this._drawHud();
   }
 
+  // ✨ МИНИ-ИГРА: ЗАЖГИ НОВОГОДНЮЮ ГИРЛЯНДУ (Ноябрь)
+  _drawLights() {
+    const lg = this.lightsGame;
+    this._bg5(this.t);
+    this._R(0, 0, W, H, 'rgba(10, 12, 32, 0.72)');
+    const litCount = lg.bulbs.filter((b) => b.lit).length;
+    this._T('ЗАЖГИ ГИРЛЯНДУ', W / 2, 42, '#ffd34d', 11, 'center');
+    this._T(`нажми на огоньки: ${litCount}/${lg.bulbs.length}`, W / 2, 68, '#74dca5', 8, 'center');
+
+    // Провод гирлянды
+    this.ctx.strokeStyle = '#3a3560';
+    this.ctx.lineWidth = 3;
+    this.ctx.beginPath();
+    lg.bulbs.forEach((b, i) => {
+      if (i === 0) this.ctx.moveTo(b.x, b.y);
+      else this.ctx.lineTo(b.x, b.y);
+    });
+    this.ctx.stroke();
+
+    lg.bulbs.forEach((b, i) => {
+      if (b.lit) this._disc(b.x, b.y, 26, 'rgba(255, 224, 140, 0.25)');
+      const pulse = !b.lit && (((this.t * 3 + i) | 0) % 2 === 0);
+      this._B(
+        b.x - 18, b.y - 18, 36, 36,
+        b.lit ? '★' : '•',
+        () => this._lightBulb(i),
+        b.lit ? b.col : pulse ? '#494270' : '#252140',
+        b.lit ? '#14102a' : '#fff'
+      );
+    });
+
+    if (lg.won) {
+      this._R(24, 378, 222, 44, '#000');
+      this._R(26, 380, 218, 40, '#ffd34d');
+      this._T('ГОРИТ! ✨', W / 2, 394, '#14102a', 12, 'center');
+    }
+    this._drawParts();
+    this._drawHud();
+  }
+
   _drawLetter() {
-    this._bg2(this.t);
+    this._bg5(this.t);
     this._R(0, 0, W, H, 'rgba(8,6,20,.55)');
     this._drawParts();
     if (!this.op) {
@@ -1459,7 +1901,7 @@ export class PixelStoryGame {
         this._B(75, 446, 120, 20, 'ЗАНОВО', () => {
           this._go(() => {
             this.mode = this.isFullDemo ? 'title' : 'card';
-            this.cur = this.isFullDemo ? 2 : 0;
+            this.cur = this.isFullDemo ? 5 : 0;
             if (!this.isFullDemo) this.card = { i: 0, t: 0, d: 0 };
             this.hug = 0;
             this.KS = 0;
@@ -1474,7 +1916,7 @@ export class PixelStoryGame {
   }
 
   _drawDone() {
-    this._bg2(this.t);
+    this._bg5(this.t);
     this._R(0, 0, W, H, 'rgba(8,6,20,.55)');
     this._drawParts();
     this._heart(124, 120, '#ff6a8a', 5);
@@ -1492,15 +1934,12 @@ export class PixelStoryGame {
     if (this.mode === 'title') {
       this._drawTitle();
     } else if (this.mode === 'card') {
-      this._R(0, 0, W, H, '#000');
-      if (this.cardCoverImg && this.cardCoverImg.complete && this.cardCoverImg.naturalWidth) {
-        this.ctx.drawImage(this.cardCoverImg, 0, 50, W, 132);
-        this._R(0, 50, W, 132, 'rgba(0,0,0,.4)');
-      }
       const scene = this.SC[this.card.i];
-      this._T(this.isFullDemo ? `СЛОТ 0${this.card.i + 1}` : 'ВОСПОМИНАНИЕ', W / 2, 200, '#ffd34d', 12, 'center');
-      this._T(scene.n, W / 2, 230, '#fff', 14, 'center');
-      this._T(scene.d, W / 2, 262, '#9a93c8', 8, 'center');
+      this._drawBg(scene.bg ?? 0);
+      this._R(0, 0, W, H, 'rgba(10, 8, 22, 0.76)');
+      this._T(this.isFullDemo ? `СЛОТ 0${this.card.i + 1}` : 'ВОСПОМИНАНИЕ', W / 2, 186, '#ffd34d', 12, 'center');
+      this._T(scene.n, W / 2, 218, '#fff', 15, 'center');
+      this._T(scene.d, W / 2, 252, '#74dca5', 8, 'center');
     } else if (this.mode === 'scene') {
       this._drawScene();
       this._drawPh();
@@ -1508,8 +1947,14 @@ export class PixelStoryGame {
       this._drawPour();
     } else if (this.mode === 'catch') {
       this._drawCatch();
+    } else if (this.mode === 'rhythm') {
+      this._drawRhythm();
+    } else if (this.mode === 'memory') {
+      this._drawMemory();
     } else if (this.mode === 'quiz') {
       this._drawQuiz();
+    } else if (this.mode === 'lights') {
+      this._drawLights();
     } else if (this.mode === 'letter') {
       this._drawLetter();
     } else {
@@ -1571,15 +2016,8 @@ export class PixelStoryGame {
       const k = e.code;
       if (k === 'ArrowLeft' || k === 'KeyA') this._keys.left = true;
       if (k === 'ArrowRight' || k === 'KeyD') this._keys.right = true;
-      if (k === 'Escape') {
-        e.preventDefault();
-        this.close(false);
-        return;
-      }
-      if (k === 'KeyM') {
-        this._setMus(!this.mus);
-        return;
-      }
+      if (k === 'Escape') { e.preventDefault(); this.close(false); return; }
+      if (k === 'KeyM') { this._setMus(!this.mus); return; }
       this._audioOn();
       if (this.mode === 'title' && (k === 'Space' || k === 'Enter')) {
         e.preventDefault();
@@ -1599,6 +2037,9 @@ export class PixelStoryGame {
         e.preventDefault();
         if (this.mode === 'pour') {
           if (!this.pour && !e.repeat) this.pouring = true;
+        } else if (this.mode === 'lights' && !e.repeat) {
+          const nextIdx = this.lightsGame?.bulbs.findIndex((b) => !b.lit);
+          if (nextIdx >= 0) this._lightBulb(nextIdx);
         } else if (this.mode === 'done' && !e.repeat) {
           this.close(true);
         } else if (!e.repeat) {

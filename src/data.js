@@ -49,8 +49,8 @@ export const GAME_CONFIG = {
   allowPreviewUnlock: false,
 
   playlist: [
-    { title: 'OG Buda, Toxi$ — Крит', artist: 'Наш трек', url: 'assets/audio/krit.mp3' },
-    { title: 'Уютная мелодия #1', artist: '8-bit', url: null },
+    { title: 'Наш трек #1 (8-bit)', artist: 'Сюда добавим ваш трек', url: null },
+    { title: 'Наш трек #2 (8-bit)', artist: 'Сюда добавим ваш трек', url: null },
     { title: 'Новогодний вайб', artist: '8-bit', url: null },
   ],
 

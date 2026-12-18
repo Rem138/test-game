@@ -194,9 +194,25 @@ export class SoundManager {
     notes.forEach((n, i) => this._tone(n, 0.45, 'sine', 0.075, i * 0.12));
   }
 
-  playPortalIn() {
-    const notes = [880, 740, 622.25, 523.25, 440, 349.23, 293.66];
-    notes.forEach((n, i) => this._tone(n, 0.22, 'triangle', 0.075, i * 0.065));
+  playPortalIn(theme = 'petals') {
+    if (theme === 'snowball') {
+      // Свист летящего снежка + хрустящий шлепок!
+      this._tone(680, 0.18, 'sine', 0.06, 0);
+      this._tone(440, 0.18, 'sine', 0.06, 0.12);
+      this._tone(160, 0.14, 'square', 0.08, 0.28);
+      this._tone(110, 0.22, 'triangle', 0.09, 0.31);
+    } else if (theme === 'flash') {
+      // Щелчок затвора камеры + тёплый блеск
+      this._tone(1200, 0.04, 'square', 0.07, 0.12);
+      this._tone(880, 0.06, 'square', 0.05, 0.17);
+      [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => this._tone(n, 0.24, 'sine', 0.06, 0.22 + i * 0.06));
+    } else if (theme === 'leaves') {
+      // Осенний порыв и уютные аккорды
+      [587.33, 493.88, 440, 392, 329.63].forEach((n, i) => this._tone(n, 0.25, 'triangle', 0.065, i * 0.075));
+    } else {
+      // Весенний перезвон лепестков
+      [523.25, 659.25, 783.99, 987.77, 1174.66].forEach((n, i) => this._tone(n, 0.24, 'sine', 0.06, i * 0.065));
+    }
   }
 
   playPortalOut() {
