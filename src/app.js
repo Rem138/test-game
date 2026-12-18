@@ -16,7 +16,7 @@ function getChapterItems(ch) {
       for (const item of arr) {
         list.push({
           ...item,
-          tag: item.tag || (item.specialKiss ? '03.04.2026 💋' : `${ch.name} ${GAME_CONFIG.year}`),
+          tag: item.tag || `${ch.name} ${GAME_CONFIG.year}`,
           day: Number(dayStr),
         });
       }
@@ -137,8 +137,6 @@ function openMonthStory(chIdx) {
       onMidpoint: () => {
         showScreen('story');
         storyGame.open(ch, items, {
-          fullDemo: chIdx === 0,
-          allPhotos,
           soundEnabled: sound.enabled,
         });
       },

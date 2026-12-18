@@ -15,7 +15,7 @@ export function getWeatherThemeForSeason(season) {
 
 export function getWeatherKicker(theme, reverse = false) {
   if (reverse) return 'ВОЗВРАЩАЕМСЯ НА ДОРОГУ';
-  if (theme === 'snowball') return 'МАКС КИДАЕТ СНЕЖОК! ❄️';
+  if (theme === 'snowball') return 'СНЕЖОК ПРЯМО В ЭКРАН! ❄️';
   if (theme === 'flash') return 'ВСПОМИНАЕМ КАДР 📸';
   if (theme === 'leaves') return 'ОСЕННИЙ ПОРЫВ ВЕТРА 🍂';
   return 'ВИХРЬ ЛЕПЕСТКОВ 🌸';
