@@ -145,15 +145,23 @@
           <input type="checkbox" id="is-demo" />
           Показать кнопки «Хочу такую игру» (снять для оплаченного заказа клиента!)
         </label>
-        <label>Ссылка для заказа (Instagram / Telegram)</label>
-        <input type="text" id="order-link" placeholder="https://instagram.com/твой_ник" />
+        <div class="row">
+          <div>
+            <label>Ссылка Instagram</label>
+            <input type="text" id="order-link" placeholder="https://instagram.com/твой_ник" />
+          </div>
+          <div>
+            <label>Ссылка Telegram</label>
+            <input type="text" id="telegram-link" placeholder="https://t.me/твой_ник" />
+          </div>
+        </div>
       </section>
 
-      <!-- Внешность персонажей с живым предпросмотром -->
+      <!-- Внешность персонажей и питомца с живым предпросмотром -->
       <section class="card">
-        <h2>2. Внешность персонажей</h2>
+        <h2>2. Внешность персонажей и питомца 🐾</h2>
         <div class="preview-box">
-          <canvas id="char-preview" width="110" height="60"></canvas>
+          <canvas id="char-preview" width="130" height="60"></canvas>
         </div>
 
         <strong style="color:var(--mint); font-size:14px;">Партнёр 1</strong>
@@ -168,7 +176,7 @@
           <option value="straight-long">Длинные прямые</option>
         </select>
 
-        <div style="height:10px"></div>
+        <div style="height:8px"></div>
         <strong style="color:var(--pink); font-size:14px;">Партнёр 2</strong>
         <div class="color-row">
           <div><label>Волосы</label><input type="color" id="p2-hair" /></div>
@@ -180,6 +188,29 @@
           <option value="straight-long">Длинные прямые + заколка</option>
           <option value="curly-voluminous">Кудрявые объёмные</option>
         </select>
+
+        <div style="height:10px; border-top:1px solid var(--border); margin-top:12px;"></div>
+        <label class="toggle-line" style="margin-top:6px;">
+          <input type="checkbox" id="pet-enabled" />
+          <strong>🐕 Питомец пары бежит за ними по дороге</strong>
+        </label>
+        <div class="row">
+          <div>
+            <label>Кто у пары</label>
+            <select id="pet-type">
+              <option value="corgi">Корги 🐕</option>
+              <option value="cat">Котик 🐈</option>
+              <option value="spitz">Шпиц 🐶</option>
+              <option value="dachshund">Такса 🌭</option>
+            </select>
+          </div>
+          <div>
+            <label>Кличка питомца</label>
+            <input type="text" id="pet-name" placeholder="Персик" />
+          </div>
+        </div>
+        <label>Окрас шерсти</label>
+        <input type="color" id="pet-color" />
       </section>
     </div>
 
@@ -210,12 +241,36 @@
     </div>
 
     <!-- Главы и фото -->
-    <section class="card">
+    <section class="card" style="margin-bottom:18px;">
       <h2>5. Главы года и фотографии клиента</h2>
       <p class="sub" style="margin-bottom:14px;">
         Загружай фото прямо сюда (автоматически оптимизируются под полароид) — они сразу вошьются в <code>data.js</code>.
       </p>
       <div id="chapters-list"></div>
+    </section>
+
+    <!-- Печатная QR-открытка для букета / подарка -->
+    <section class="card">
+      <h2>6. 🖨️ Печатная QR-открытка (вложить в букет или коробку)</h2>
+      <p class="sub" style="margin-bottom:14px;">
+        Вставь готовую ссылку на задеплоенную игру клиента — и скачай макет открытки высокого разрешения (1200×1600 PNG) для печати!
+      </p>
+      <div class="grid" style="margin-bottom:0; align-items:center;">
+        <div>
+          <label>Ссылка на готовую игру клиента (URL)</label>
+          <input type="text" id="qr-url" value="https://test-game.vercel.app" placeholder="https://anya-maks.vercel.app" />
+          <label>Заголовок на открытке</label>
+          <input type="text" id="qr-title" value="Тебе секретный подарок 🎁" />
+          <label>Подпись под QR-кодом</label>
+          <input type="text" id="qr-sub" value="Наведи камеру телефона и включи звук 🎧❤️" />
+          <div style="margin-top:14px;">
+            <button class="btn btn--gold" id="btn-download-qr" type="button">🖨️ Скачать QR-открытку (1200×1600 PNG)</button>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:center;">
+          <canvas id="qr-card-preview" width="360" height="480" style="width:240px; height:320px; border-radius:12px; border:2px solid var(--accent); box-shadow:0 10px 28px rgba(0,0,0,0.45);"></canvas>
+        </div>
+      </div>
     </section>
   </div>
 
@@ -247,6 +302,12 @@
       $('unlock-date').value = (c.unlockDateISO || '2027-01-01T00:00').slice(0, 16);
       $('is-demo').checked = Boolean(c.isDemo);
       $('order-link').value = c.orderLink || '';
+      $('telegram-link').value = c.telegramLink || '';
+
+      $('pet-enabled').checked = c.pet ? Boolean(c.pet.enabled) : true;
+      $('pet-type').value = c.pet?.type || 'corgi';
+      $('pet-name').value = c.pet?.name || 'Персик';
+      $('pet-color').value = c.pet?.color || '#e89643';
 
       $('p1-hair').value = c.couple.partner1.hairColor;
       $('p1-shirt').value = c.couple.partner1.shirtColor;
@@ -311,11 +372,36 @@
         }
       };
 
-      drawMini(36, 44, $('p1-hair').value, $('p1-shirt').value, $('p1-scarf').value, false, $('p1-hairstyle').value === 'curly-voluminous');
-      drawMini(74, 44, $('p2-hair').value, $('p2-shirt').value, $('p2-scarf').value, true, $('p2-hairstyle').value === 'curly-voluminous');
+      drawMini(48, 44, $('p1-hair').value, $('p1-shirt').value, $('p1-scarf').value, false, $('p1-hairstyle').value === 'curly-voluminous');
+      drawMini(86, 44, $('p2-hair').value, $('p2-shirt').value, $('p2-scarf').value, true, $('p2-hairstyle').value === 'curly-voluminous');
+
+      if ($('pet-enabled').checked) {
+        const px = 20, py = 47;
+        const fur = $('pet-color').value;
+        const pType = $('pet-type').value;
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.fillRect(px - 6, py + 4, 12, 2);
+        ctx.fillStyle = '#14111d';
+        ctx.fillRect(px - 6, py - 4, pType === 'dachshund' ? 13 : 10, 7);
+        ctx.fillStyle = fur;
+        ctx.fillRect(px - 5, py - 3, pType === 'dachshund' ? 11 : 8, 5);
+        ctx.fillStyle = '#fff6e8';
+        ctx.fillRect(px - 3, py, 6, 2);
+        ctx.fillStyle = '#14111d';
+        ctx.fillRect(px + 1, py - 9, 8, 7);
+        ctx.fillStyle = pType === 'spitz' ? '#fff6e8' : fur;
+        ctx.fillRect(px + 2, py - 8, 6, 5);
+        if (pType !== 'dachshund') {
+          ctx.fillStyle = fur;
+          ctx.fillRect(px + 2, py - 11, 2, 3);
+          ctx.fillRect(px + 6, py - 11, 2, 3);
+        }
+        ctx.fillStyle = '#14111d';
+        ctx.fillRect(px + 5, py - 6, 2, 2);
+      }
     }
 
-    ['p1-hair', 'p1-shirt', 'p1-scarf', 'p1-hairstyle', 'p2-hair', 'p2-shirt', 'p2-scarf', 'p2-hairstyle'].forEach((id) => {
+    ['p1-hair', 'p1-shirt', 'p1-scarf', 'p1-hairstyle', 'p2-hair', 'p2-shirt', 'p2-scarf', 'p2-hairstyle', 'pet-enabled', 'pet-type', 'pet-color'].forEach((id) => {
       $(id).addEventListener('input', drawPreview);
     });
 
@@ -412,6 +498,14 @@
       const c = structuredClone(state.config);
       c.isDemo = $('is-demo').checked;
       c.orderLink = $('order-link').value.trim() || 'https://instagram.com/';
+      c.telegramLink = $('telegram-link').value.trim() || 'https://t.me/';
+      c.pet = {
+        enabled: $('pet-enabled').checked,
+        type: $('pet-type').value,
+        name: $('pet-name').value.trim() || 'Персик',
+        color: $('pet-color').value,
+        accent: '#fff6e8',
+      };
       c.couple.partner1.name = $('p1-name').value.trim() || 'Алекс';
       c.couple.partner1.shortName = c.couple.partner1.name;
       c.couple.partner1.hairColor = $('p1-hair').value;
@@ -478,7 +572,265 @@
       showToast('Код data.js скопирован в буфер 📋');
     });
 
+    // ========================================================================
+    // 100% OFFLINE ISO/IEC 18004 QR CODE ENCODER (VERSIONS 1..5, LEVEL L)
+    // ========================================================================
+    function encodeQRMatrix(text) {
+      const bytes = Array.from(new TextEncoder().encode(text || 'https://example.com'));
+      const VERS = [
+        null,
+        { v: 1, size: 21, dataBytes: 19, ecBytes: 7, align: [] },
+        { v: 2, size: 25, dataBytes: 34, ecBytes: 10, align: [6, 18] },
+        { v: 3, size: 29, dataBytes: 55, ecBytes: 15, align: [6, 22] },
+        { v: 4, size: 33, dataBytes: 80, ecBytes: 20, align: [6, 26] },
+        { v: 5, size: 37, dataBytes: 108, ecBytes: 26, align: [6, 30] },
+      ];
+      let cfg = VERS[5];
+      for (let v = 1; v <= 5; v++) {
+        if (bytes.length + 2 <= VERS[v].dataBytes) { cfg = VERS[v]; break; }
+      }
+      const trimmed = bytes.slice(0, cfg.dataBytes - 2);
+      const bits = [];
+      const pushBits = (val, len) => {
+        for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+      };
+      pushBits(0b0100, 4); // Byte mode
+      pushBits(trimmed.length, 8);
+      for (const b of trimmed) pushBits(b, 8);
+      const maxBits = cfg.dataBytes * 8;
+      for (let i = 0; i < 4 && bits.length < maxBits; i++) bits.push(0);
+      while (bits.length % 8 !== 0) bits.push(0);
+      const dataCw = [];
+      for (let i = 0; i < bits.length; i += 8) {
+        let byte = 0;
+        for (let j = 0; j < 8; j++) byte = (byte << 1) | bits[i + j];
+        dataCw.push(byte);
+      }
+      let padToggle = true;
+      while (dataCw.length < cfg.dataBytes) {
+        dataCw.push(padToggle ? 0xec : 0x11);
+        padToggle = !padToggle;
+      }
+
+      // Reed-Solomon ECC over GF(256) with primitive poly 0x11d
+      const exp = new Uint8Array(512);
+      const log = new Uint8Array(256);
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        exp[i] = x;
+        log[x] = i;
+        x <<= 1;
+        if (x & 0x100) x ^= 0x11d;
+      }
+      for (let i = 255; i < 512; i++) exp[i] = exp[i - 255];
+      const gfMul = (a, b) => (a === 0 || b === 0 ? 0 : exp[log[a] + log[b]]);
+
+      let gen = [1];
+      for (let i = 0; i < cfg.ecBytes; i++) {
+        const next = new Array(gen.length + 1).fill(0);
+        for (let j = 0; j < gen.length; j++) {
+          next[j] ^= gen[j];
+          next[j + 1] ^= gfMul(gen[j], exp[i]);
+        }
+        gen = next;
+      }
+      const ec = new Array(cfg.ecBytes).fill(0);
+      for (const b of dataCw) {
+        const factor = b ^ ec[0];
+        ec.shift();
+        ec.push(0);
+        for (let i = 0; i < cfg.ecBytes; i++) {
+          ec[i] ^= gfMul(gen[i + 1], factor);
+        }
+      }
+      const allCw = dataCw.concat(ec);
+
+      const N = cfg.size;
+      const mat = Array.from({ length: N }, () => new Array(N).fill(0));
+      const res = Array.from({ length: N }, () => new Array(N).fill(false));
+
+      const setMod = (r, c, dark) => {
+        if (r < 0 || c < 0 || r >= N || c >= N) return;
+        mat[r][c] = dark ? 1 : 0;
+        res[r][c] = true;
+      };
+      const placeFinder = (r0, c0) => {
+        for (let dr = -1; dr <= 7; dr++) {
+          for (let dc = -1; dc <= 7; dc++) {
+            const inside = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+            const ring = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+            const core = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+            setMod(r0 + dr, c0 + dc, inside && (ring || core));
+          }
+        }
+      };
+      placeFinder(0, 0);
+      placeFinder(0, N - 7);
+      placeFinder(N - 7, 0);
+
+      for (let i = 8; i < N - 8; i++) {
+        setMod(6, i, i % 2 === 0);
+        setMod(i, 6, i % 2 === 0);
+      }
+      if (cfg.align.length) {
+        for (const ar of cfg.align) {
+          for (const ac of cfg.align) {
+            if (res[ar][ac]) continue;
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+                setMod(ar + dr, ac + dc, dark);
+              }
+            }
+          }
+        }
+      }
+
+      // Reserve format info modules & dark module
+      for (let i = 0; i < 9; i++) {
+        if (!res[8][i]) res[8][i] = true;
+        if (!res[i][8]) res[i][8] = true;
+      }
+      for (let i = 0; i < 8; i++) {
+        res[8][N - 1 - i] = true;
+        res[N - 1 - i][8] = true;
+      }
+      setMod(N - 8, 8, true);
+
+      // Zig-zag data placement with Mask 0: (r + c) % 2 === 0
+      let bitIdx = 0;
+      const totalBits = allCw.length * 8;
+      let up = true;
+      for (let right = N - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        for (let vert = 0; vert < N; vert++) {
+          const r = up ? N - 1 - vert : vert;
+          for (let j = 0; j < 2; j++) {
+            const c = right - j;
+            if (!res[r][c]) {
+              let bit = 0;
+              if (bitIdx < totalBits) {
+                bit = (allCw[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1;
+                bitIdx++;
+              }
+              if ((r + c) % 2 === 0) bit ^= 1;
+              mat[r][c] = bit;
+            }
+          }
+        }
+        up = !up;
+      }
+
+      // Format info for Level L (01) + Mask 0 (000) -> 0x77c4
+      const fmt = 0x77c4;
+      const fmtBit = (i) => (fmt >> i) & 1;
+      for (let i = 0; i <= 5; i++) mat[8][i] = fmtBit(14 - i);
+      mat[8][7] = fmtBit(8);
+      mat[8][8] = fmtBit(7);
+      mat[7][8] = fmtBit(6);
+      for (let i = 0; i < 6; i++) mat[5 - i][8] = fmtBit(5 - i);
+      for (let i = 0; i < 8; i++) mat[8][N - 1 - i] = fmtBit(i);
+      for (let i = 0; i < 7; i++) mat[N - 7 + i][8] = fmtBit(14 - i);
+
+      return mat;
+    }
+
+    function renderQRGiftCard(canvasEl, scaleFactor = 1) {
+      const W = Math.round(360 * scaleFactor);
+      const H = Math.round(480 * scaleFactor);
+      canvasEl.width = W;
+      canvasEl.height = H;
+      const ctx = canvasEl.getContext('2d');
+      ctx.save();
+      ctx.scale(scaleFactor, scaleFactor);
+
+      // Velvet night card background
+      const bg = ctx.createRadialGradient(180, 210, 20, 180, 240, 310);
+      bg.addColorStop(0, '#291b47');
+      bg.addColorStop(1, '#100b1e');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 360, 480);
+
+      // Gold double border
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(16, 16, 328, 448);
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(23, 23, 314, 434);
+
+      // Header & Couple names
+      const p1 = ($('p1-name').value || 'Алекс').toUpperCase();
+      const p2 = ($('p2-name').value || 'Лиза').toUpperCase();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffd166';
+      ctx.font = '700 22px "Pixelify Sans", sans-serif';
+      ctx.fillText(`${p1} ♥ ${p2}`, 180, 62);
+
+      ctx.fillStyle = '#fff8ea';
+      ctx.font = '700 18px "Pixelify Sans", sans-serif';
+      ctx.fillText($('qr-title').value || 'Тебе секретный подарок 🎁', 180, 96);
+
+      // White Polaroid-style QR frame
+      const qrBox = 216;
+      const qx = (360 - qrBox) / 2;
+      const qy = 122;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(qx, qy, qrBox, qrBox);
+
+      const mat = encodeQRMatrix($('qr-url').value.trim() || 'https://test-game.vercel.app');
+      const N = mat.length;
+      const pad = 16;
+      const cell = (qrBox - pad * 2) / N;
+      ctx.fillStyle = '#120d22';
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (mat[r][c]) {
+            ctx.fillRect(qx + pad + c * cell, qy + pad + r * cell, Math.ceil(cell), Math.ceil(cell));
+          }
+        }
+      }
+
+      // Cute pixel gift icon & instructions below QR
+      ctx.fillStyle = '#ff9ebb';
+      ctx.font = '700 15px "Pixelify Sans", sans-serif';
+      const subText = $('qr-sub').value || 'Наведи камеру и включи звук 🎧';
+      ctx.fillText(subText, 180, 378);
+
+      ctx.fillStyle = 'rgba(255, 240, 214, 0.65)';
+      ctx.font = '500 13px "Pixelify Sans", sans-serif';
+      ctx.fillText(`${$('gift-to').value || ''} • ${$('gift-from').value || ''}`, 180, 412);
+
+      ctx.fillStyle = '#74dca5';
+      ctx.font = '700 12px "Pixelify Sans", sans-serif';
+      ctx.fillText(`НАШ ${$('game-year').value || '2026'} ГОД ✨`, 180, 440);
+
+      ctx.restore();
+    }
+
+    ['qr-url', 'qr-title', 'qr-sub', 'p1-name', 'p2-name', 'gift-to', 'gift-from', 'game-year'].forEach((id) => {
+      $(id).addEventListener('input', () => renderQRGiftCard($('qr-card-preview'), 1));
+    });
+
+    $('btn-download-qr').addEventListener('click', () => {
+      const hiCvs = document.createElement('canvas');
+      renderQRGiftCard(hiCvs, 3.3334); // 1200x1600 crisp print PNG!
+      hiCvs.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `QR_Открытка_${$('p1-name').value || 'Пара'}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+        showToast('Макет QR-открытки (1200×1600 PNG) скачан! 🖨️');
+      }, 'image/png');
+    });
+
     initForm();
+    renderQRGiftCard($('qr-card-preview'), 1);
   </script>
 </body>
 </html>

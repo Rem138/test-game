@@ -50,6 +50,7 @@ const modals = {
   deck: document.getElementById('modal-deck'),
   lock: document.getElementById('modal-lock'),
   coupon: document.getElementById('modal-coupon'),
+  pricing: document.getElementById('modal-pricing'),
 };
 
 document.getElementById('gift-tag-to').textContent = GAME_CONFIG.giftTag.to;
@@ -62,20 +63,56 @@ document.getElementById('title-subtitle').textContent = GAME_CONFIG.titleSubtitl
 document.getElementById('hud-couple-label').textContent = `${GAME_CONFIG.couple.partner1.name} • ${GAME_CONFIG.couple.partner2.name}`;
 document.getElementById('title-meta').textContent = `загружено ${allMemories.length} воспоминаний • ${CHAPTERS.length} глав`;
 
-// Subtle demo order links (hidden automatically for paid client builds when isDemo === false)
+// Subtle demo order links + 3-Tier Pricing Modal (hidden automatically for paid client builds when isDemo === false)
+function openPricingModal(e) {
+  if (GAME_CONFIG.pricing && GAME_CONFIG.pricing.length > 0 && modals.pricing) {
+    if (e) e.preventDefault();
+    sound.playClick();
+    const grid = document.getElementById('pricing-grid');
+    if (grid) {
+      grid.innerHTML = '';
+      GAME_CONFIG.pricing.forEach((tier) => {
+        const card = document.createElement('div');
+        card.className = 'tier-card' + (tier.popular ? ' tier-card--popular' : '');
+        const feats = (tier.features || []).map((f) => `<li>✓ ${f}</li>`).join('');
+        card.innerHTML = `
+          <div>
+            <div class="tier-card__badge">${tier.badge || ''}</div>
+            <div class="tier-card__name">${tier.name || ''}</div>
+            <div class="tier-card__price">${tier.price || ''}</div>
+            <ul class="tier-card__list">${feats}</ul>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+    const igBtn = document.getElementById('pricing-ig-btn');
+    const tgBtn = document.getElementById('pricing-tg-btn');
+    if (igBtn) igBtn.href = GAME_CONFIG.orderLink || 'https://instagram.com/';
+    if (tgBtn) {
+      tgBtn.href = GAME_CONFIG.telegramLink || GAME_CONFIG.orderLink || 'https://t.me/';
+      tgBtn.hidden = !GAME_CONFIG.telegramLink && !GAME_CONFIG.orderLink;
+    }
+    modals.pricing.hidden = false;
+  }
+}
+
 if (GAME_CONFIG.isDemo) {
   const titleOrderBtn = document.getElementById('title-order-btn');
   if (titleOrderBtn) {
     titleOrderBtn.hidden = false;
     titleOrderBtn.href = GAME_CONFIG.orderLink || '#';
     titleOrderBtn.textContent = GAME_CONFIG.orderButtonText || '💌 Хочу такую игру';
+    titleOrderBtn.addEventListener('click', openPricingModal);
   }
   const ctaCard = document.getElementById('credits-order-cta');
   if (ctaCard) {
     ctaCard.hidden = false;
     document.getElementById('order-cta-title').textContent = GAME_CONFIG.orderCtaTitle || 'Хочешь такую же игру про вашу пару?';
     document.getElementById('order-cta-desc').textContent = GAME_CONFIG.orderCtaDesc || '';
-    document.getElementById('order-cta-link').href = GAME_CONFIG.orderLink || '#';
+    const ctaLink = document.getElementById('order-cta-link');
+    ctaLink.href = GAME_CONFIG.orderLink || '#';
+    ctaLink.addEventListener('click', openPricingModal);
   }
 }
 
@@ -136,14 +173,110 @@ const world = new PixelWorld(canvas, GAME_CONFIG, CHAPTERS, {
   onFlyoverTick: (progress) => handleFlyoverTick(progress),
   onEasterEgg: (type) => sound.playEasterEgg(type),
   onStep: (season) => sound.playStep(season),
+  onPetTap: (petType) => sound.playPetSound(petType),
   onSecretCoupon: () => openSecretCoupon(),
 });
 
-function openSecretCoupon() {
+let scratchBound = false;
+let scratchDrawing = false;
+let scratchRevealed = false;
+let scratchMoveCount = 0;
+
+function initCouponScratchCard() {
+  const cvs = document.getElementById('coupon-scratch-canvas');
+  if (!cvs) return;
+  scratchRevealed = false;
+  scratchMoveCount = 0;
+  cvs.classList.remove('coupon-scratch-canvas--revealed');
+
+  const W = 360;
+  const H = 200;
+  cvs.width = W;
+  cvs.height = H;
+  const ctx = cvs.getContext('2d');
+  ctx.globalCompositeOperation = 'source-over';
+
+  // Shimmering gold metallic scratch-off foil
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, '#e3a72f');
+  grad.addColorStop(0.35, '#ffe07d');
+  grad.addColorStop(0.65, '#d49420');
+  grad.addColorStop(1, '#f7cd5e');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle pixel glitter texture
+  for (let i = 0; i < 95; i++) {
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.34)' : 'rgba(130,78,8,0.18)';
+    ctx.fillRect((i * 73) % W, (i * 47) % H, 5, 5);
+  }
+
+  ctx.strokeStyle = 'rgba(115, 70, 10, 0.45)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(8, 8, W - 16, H - 16);
+
+  ctx.fillStyle = '#261708';
+  ctx.textAlign = 'center';
+  ctx.font = '700 17px "Pixelify Sans", sans-serif';
+  ctx.fillText('✨ ПОТРИ ПАЛЬЦЕМ / МЫШКОЙ ✨', W / 2, H / 2 - 4);
+  ctx.font = '600 13px "Pixelify Sans", sans-serif';
+  ctx.fillStyle = 'rgba(38, 23, 8, 0.78)';
+  ctx.fillText('чтобы стереть защитный слой 🎟️', W / 2, H / 2 + 20);
+
+  if (scratchBound) return;
+  scratchBound = true;
+
+  const scratchAt = (clientX, clientY) => {
+    if (scratchRevealed) return;
+    const r = cvs.getBoundingClientRect();
+    const x = ((clientX - r.left) / Math.max(1, r.width)) * cvs.width;
+    const y = ((clientY - r.top) / Math.max(1, r.height)) * cvs.height;
+    const c = cvs.getContext('2d');
+    c.globalCompositeOperation = 'destination-out';
+    c.beginPath();
+    c.arc(x, y, 26, 0, Math.PI * 2);
+    c.fill();
+
+    scratchMoveCount++;
+    if (scratchMoveCount % 4 === 0) {
+      sound.playScratchTick();
+      try { if (navigator.vibrate) navigator.vibrate(8); } catch (_) {}
+    }
+    if (scratchMoveCount % 10 === 0) {
+      const data = c.getImageData(0, 0, cvs.width, cvs.height).data;
+      let cleared = 0;
+      const step = 32;
+      let total = 0;
+      for (let i = 3; i < data.length; i += 4 * step) {
+        total++;
+        if (data[i] < 128) cleared++;
+      }
+      if (cleared / Math.max(1, total) > 0.36) {
+        scratchRevealed = true;
+        cvs.classList.add('coupon-scratch-canvas--revealed');
+        sound.playSecretUnlock();
+        try { if (navigator.vibrate) navigator.vibrate([25, 40, 35]); } catch (_) {}
+      }
+    }
+  };
+
+  cvs.addEventListener('pointerdown', (e) => {
+    scratchDrawing = true;
+    cvs.setPointerCapture?.(e.pointerId);
+    scratchAt(e.clientX, e.clientY);
+  });
+  cvs.addEventListener('pointermove', (e) => {
+    if (!scratchDrawing) return;
+    scratchAt(e.clientX, e.clientY);
+  });
+  window.addEventListener('pointerup', () => { scratchDrawing = false; });
+}
+
+function openSecretCoupon(skipScratch = false) {
   const c = GAME_CONFIG.secretCoupon;
   if (!c || !modals.coupon) return;
-  sound.playSecretUnlock();
-  try { if (navigator.vibrate) navigator.vibrate([25, 40, 35]); } catch (_) {}
+  sound.playChestOpen();
+  try { if (navigator.vibrate) navigator.vibrate(22); } catch (_) {}
   document.getElementById('coupon-badge').textContent = c.badge || 'СЕКРЕТНАЯ ПАСХАЛКА 🎟️';
   document.getElementById('coupon-title').textContent = c.title || 'ТЫ НАШЛА ТАЙНЫЙ КУПОН!';
   document.getElementById('coupon-headline').textContent = c.headline || '';
@@ -155,6 +288,11 @@ function openSecretCoupon() {
     hintEl.hidden = !GAME_CONFIG.isDemo;
   }
   modals.coupon.hidden = false;
+  initCouponScratchCard();
+  if (skipScratch) {
+    const cvs = document.getElementById('coupon-scratch-canvas');
+    if (cvs) cvs.classList.add('coupon-scratch-canvas--revealed');
+  }
 }
 world.start();
 
@@ -521,6 +659,9 @@ function renderDeckCard(animType = 'next') {
     img.src = item.src;
     img.alt = item.caption || '';
     polaroidMedia.appendChild(img);
+    if (item.isCircleNote) {
+      polaroidMedia.classList.add('polaroid-media--circle');
+    }
     polaroidMedia.classList.add('polaroid-media--developing');
     sound.playPaperRustle();
   }
@@ -649,6 +790,7 @@ const finaleStages = {
   heart: document.getElementById('finale-heart'),
   stats: document.getElementById('finale-stats'),
   letter: document.getElementById('finale-letter'),
+  capsule: document.getElementById('finale-capsule'),
   credits: document.getElementById('finale-credits'),
 };
 
@@ -760,6 +902,149 @@ document.getElementById('btn-letter-next').addEventListener('click', () => {
   sound.playClick();
   letterVoicePlayer.stop();
   clearInterval(letterTypingTimer);
+  startCapsuleStage();
+});
+
+// ============================================================================
+// STAGE 4.5: КАПСУЛА ВРЕМЕНИ И ОТВЕТНОЕ ЖЕЛАНИЕ НА БУДУЩИЙ ГОД
+// ============================================================================
+function startCapsuleStage() {
+  if (!finaleStages.capsule) {
+    startCreditsStage();
+    return;
+  }
+  showFinaleStage('capsule');
+  const capCfg = GAME_CONFIG.capsule || {};
+  const nextYear = (Number(GAME_CONFIG.year) || 2026) + 1;
+  document.getElementById('capsule-title').textContent = capCfg.title || `Капсула времени на ${nextYear} 💌`;
+  document.getElementById('capsule-subtitle').textContent =
+    capCfg.subtitle || 'Загадай желание для вас двоих или напиши ответ на письмо ✨';
+
+  const input = document.getElementById('capsule-input');
+  const saved = localStorage.getItem('pixel-year-capsule') || '';
+  if (saved && !input.value) input.value = saved;
+
+  const chipsBox = document.getElementById('capsule-chips');
+  chipsBox.innerHTML = '';
+  const suggestions = capCfg.suggestions || [
+    'Уехать вдвоём к морю 🌊',
+    'Ещё 365 счастливых дней рядом ❤️',
+    'Исполнить нашу главную мечту ✨',
+  ];
+  suggestions.forEach((s) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'capsule-chip';
+    btn.textContent = s;
+    btn.addEventListener('click', () => {
+      sound.playHeartPop();
+      input.value = s;
+      localStorage.setItem('pixel-year-capsule', s);
+    });
+    chipsBox.appendChild(btn);
+  });
+}
+
+document.getElementById('btn-capsule-save')?.addEventListener('click', () => {
+  const input = document.getElementById('capsule-input');
+  const wish = (input?.value || '').trim() || 'Ещё 365 счастливых дней рядом ❤️';
+  localStorage.setItem('pixel-year-capsule', wish);
+  sound.playSecretUnlock();
+
+  const nextYear = (Number(GAME_CONFIG.year) || 2026) + 1;
+  const W = 1080, H = 1350;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d');
+
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#24173d');
+  bg.addColorStop(1, '#0f0b1c');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = '#74dca5';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(54, 54, W - 108, H - 108);
+
+  ctx.fillStyle = '#74dca5';
+  ctx.textAlign = 'center';
+  ctx.font = '700 32px "Pixelify Sans", sans-serif';
+  ctx.fillText(`КАПСУЛА ВРЕМЕНИ • ${nextYear}`, W / 2, 180);
+
+  const p1 = GAME_CONFIG.couple.partner1.name.toUpperCase();
+  const p2 = GAME_CONFIG.couple.partner2.name.toUpperCase();
+  ctx.fillStyle = '#ffd166';
+  ctx.font = '700 68px "Pixelify Sans", sans-serif';
+  ctx.fillText(`${p1} ♥ ${p2}`, W / 2, 280);
+
+  ctx.fillStyle = '#fff9ec';
+  ctx.fillRect(110, 370, W - 220, 620);
+  ctx.strokeStyle = '#d99b26';
+  ctx.lineWidth = 5;
+  ctx.setLineDash([16, 12]);
+  ctx.strokeRect(126, 386, W - 252, 588);
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#a82848';
+  ctx.font = '700 36px "Pixelify Sans", sans-serif';
+  ctx.fillText('НАШЕ ОБЕЩАНИЕ И МЕЧТА:', W / 2, 490);
+
+  // Word-wrap wish inside card
+  ctx.fillStyle = '#241936';
+  ctx.font = '700 46px "Caveat", cursive';
+  const words = wish.split(/\s+/);
+  const lines = [];
+  let cur = '';
+  for (const w of words) {
+    if ((cur + ' ' + w).trim().length > 28) {
+      lines.push(cur);
+      cur = w;
+    } else {
+      cur = (cur + ' ' + w).trim();
+    }
+  }
+  if (cur) lines.push(cur);
+  lines.slice(0, 6).forEach((ln, idx) => {
+    ctx.fillText(`«${idx === 0 ? '' : ''}${ln}»`.replace(/^«|»$/g, ''), W / 2, 595 + idx * 64);
+  });
+
+  ctx.fillStyle = 'rgba(255, 240, 215, 0.72)';
+  ctx.font = '600 26px "Pixelify Sans", sans-serif';
+  ctx.fillText(`Запечатано с любовью • Открыть в конце ${nextYear} года ❤️`, W / 2, 1150);
+
+  c.toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Капсула_${nextYear}_${GAME_CONFIG.couple.partner1.name}_${GAME_CONFIG.couple.partner2.name}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+  }, 'image/png');
+
+  const btn = document.getElementById('btn-capsule-save');
+  if (btn) {
+    const old = btn.textContent;
+    btn.textContent = '✅ БИЛЕТ СОХРАНЁН!';
+    setTimeout(() => { btn.textContent = old; }, 2200);
+  }
+});
+
+document.getElementById('btn-capsule-tg')?.addEventListener('click', () => {
+  sound.playClick();
+  const input = document.getElementById('capsule-input');
+  const wish = (input?.value || '').trim() || 'Спасибо за этот невероятный подарок! ❤️';
+  localStorage.setItem('pixel-year-capsule', wish);
+  const text = encodeURIComponent(`💌 Мой ответ в нашу капсулу времени: «${wish}» ❤️`);
+  window.open(`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${text}`, '_blank', 'noopener');
+});
+
+document.getElementById('btn-capsule-next')?.addEventListener('click', () => {
+  sound.playClick();
   startCreditsStage();
 });
 
@@ -961,6 +1246,10 @@ document.getElementById('btn-replay').addEventListener('click', () => {
 
 window.addEventListener('keydown', (e) => {
   if (storyGame.isOpen || portalBusy) return;
+  if (modals.pricing && !modals.pricing.hidden) {
+    if (e.key === 'Escape') closeModal('pricing');
+    return;
+  }
   if (modals.coupon && !modals.coupon.hidden) {
     if (e.key === 'Escape') closeModal('coupon');
     return;

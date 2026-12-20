@@ -349,6 +349,23 @@ export class SoundManager {
     notes.forEach((n, i) => this._warmNote(n, 0.45, 0.075, i * 0.085));
   }
 
+  playScratchTick() {
+    if (!this.enabled) return;
+    this._tone(240 + Math.random() * 140, 0.03, 'triangle', 0.015);
+  }
+
+  playPetSound(petType = 'corgi') {
+    if (!this.enabled) return;
+    if (petType === 'cat') {
+      this._tone(740, 0.11, 'sine', 0.055);
+      this._tone(960, 0.15, 'sine', 0.05, 0.08);
+    } else {
+      // Cute happy puppy yip-yip!
+      this._tone(520, 0.07, 'triangle', 0.06);
+      this._tone(680, 0.09, 'triangle', 0.065, 0.09);
+    }
+  }
+
   playCombo(combo = 1) {
     const base = 523.25 * Math.pow(1.06, Math.min(10, combo));
     this._tone(base, 0.12, 'triangle', 0.055);
@@ -394,6 +411,23 @@ export class VoicePlayer {
     this.barEl.hidden = false;
     this.voiceConfig = voiceConfig;
     this.timeEl.textContent = voiceConfig.duration || '0:15';
+    const labelEl = this.barEl.querySelector('.voice-bar__label');
+    if (labelEl && voiceConfig.label) labelEl.textContent = voiceConfig.label;
+    let trEl = this.barEl.parentElement?.querySelector('.voice-transcript');
+    if (voiceConfig.transcript) {
+      if (!trEl && this.barEl.parentElement) {
+        trEl = document.createElement('div');
+        trEl.className = 'voice-transcript';
+        this.barEl.insertAdjacentElement('afterend', trEl);
+      }
+      if (trEl) {
+        trEl.textContent = `🎙️ ${voiceConfig.transcript}`;
+        trEl.hidden = true;
+      }
+    } else if (trEl) {
+      trEl.hidden = true;
+    }
+    this.transcriptEl = trEl;
     this.audio = voiceConfig.url ? new Audio(voiceConfig.url) : null;
     if (this.audio) {
       this.audio.addEventListener('timeupdate', () => {
@@ -425,12 +459,37 @@ export class VoicePlayer {
     if (this.audio) {
       this.audio.play().catch(() => {});
     } else {
+      if (this.transcriptEl && this.voiceConfig?.transcript) {
+        this.transcriptEl.hidden = false;
+      }
       this.demoProgress = 0;
+      let tick = 0;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const demoCtx = AC ? new AC() : null;
+      const softNotes = [392, 440, 523.25, 493.88, 440, 392, 349.23, 392];
       clearInterval(this.demoTimer);
       this.demoTimer = setInterval(() => {
         this.demoProgress += 0.04;
         this._paintProgress(this.demoProgress);
+        const secs = Math.min(12, Math.floor(this.demoProgress * 12));
+        this.timeEl.textContent = `0:${String(secs).padStart(2, '0')}`;
+        if (demoCtx && tick % 3 === 0) {
+          const now = demoCtx.currentTime;
+          const osc = demoCtx.createOscillator();
+          const g = demoCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(softNotes[(tick / 3) % softNotes.length], now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.022, now + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+          osc.connect(g);
+          g.connect(demoCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        }
+        tick++;
         if (this.demoProgress >= 1) {
+          if (demoCtx) demoCtx.close().catch(() => {});
           this.stop();
         }
       }, 150);
@@ -445,6 +504,7 @@ export class VoicePlayer {
       this.audio.currentTime = 0;
     }
     clearInterval(this.demoTimer);
+    if (this.voiceConfig?.duration) this.timeEl.textContent = this.voiceConfig.duration;
     this._paintProgress(0);
   }
 }

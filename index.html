@@ -3,8 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Алекс ♥ Лиза — Пиксельная игра о вашем годе (Демо)</title>
+  <title>Тебе пришёл секретный подарок 🎁 — Пиксельная игра о вашем годе</title>
+  <meta name="description" content="Интерактивная пиксельная игра-подарок с вашей историей, мини-играми, фотографиями, любимой песней и личным письмом под салют." />
   <meta name="theme-color" content="#0d1033" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="🎁 Тебе пришёл секретный подарок. Открой со звуком 🎧" />
+  <meta property="og:description" content="Интерактивная пиксельная игра о нашей истории — мини-игры, фото, секретный купон и письмо под салют ❤️" />
+  <meta property="og:image" content="assets/og-cover.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="🎁 Тебе пришёл секретный подарок. Открой со звуком 🎧" />
+  <meta name="twitter:image" content="assets/og-cover.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Pixelify+Sans:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet" />
@@ -177,19 +185,39 @@
       </div>
     </div>
 
-    <!-- MODAL: SECRET VIP COUPON EASTER EGG -->
+    <!-- MODAL: SECRET VIP COUPON EASTER EGG (WITH SCRATCH-OFF GOLD FOIL) -->
     <div id="modal-coupon" class="modal" role="dialog" aria-modal="true" aria-labelledby="coupon-title" hidden>
       <div class="modal__backdrop" data-close-modal="coupon"></div>
       <div class="coupon-card">
         <div class="coupon-card__badge" id="coupon-badge">СЕКРЕТНАЯ ПАСХАЛКА 🎟️</div>
         <h2 class="coupon-card__title" id="coupon-title">ТЫ НАШЛА ТАЙНЫЙ КУПОН!</h2>
-        <div class="coupon-ticket">
+        <div class="coupon-ticket" id="coupon-ticket">
           <div class="coupon-ticket__headline" id="coupon-headline">Романтический ужин на твой выбор 🍷✨</div>
           <p class="coupon-ticket__body" id="coupon-body"></p>
           <div class="coupon-ticket__code" id="coupon-code">LOVE-2026-VIP</div>
+          <canvas id="coupon-scratch-canvas" class="coupon-scratch-canvas" width="340" height="190" aria-label="Защитный стираемый слой"></canvas>
         </div>
         <p class="coupon-card__hint" id="coupon-hint"></p>
         <button class="px-btn px-btn--yellow" type="button" data-close-modal="coupon">❤️ ЗАБРАТЬ КУПОН</button>
+      </div>
+    </div>
+
+    <!-- MODAL: 3-TIER PRICING & ORDER PACKAGES -->
+    <div id="modal-pricing" class="modal" role="dialog" aria-modal="true" aria-labelledby="pricing-title" hidden>
+      <div class="modal__backdrop" data-close-modal="pricing"></div>
+      <div class="pricing-shell">
+        <div class="pricing-shell__head">
+          <div>
+            <div class="pricing-shell__kicker">ПЕРСОНАЛЬНЫЙ ПОДАРОК ЗА 24 ЧАСА ✨</div>
+            <h2 class="pricing-shell__title" id="pricing-title">Выбери формат вашей игры</h2>
+          </div>
+          <button class="px-btn px-btn--dark px-btn--icon" type="button" data-close-modal="pricing" aria-label="Закрыть">✕</button>
+        </div>
+        <div class="pricing-grid" id="pricing-grid"></div>
+        <div class="pricing-contacts">
+          <a class="px-btn px-btn--yellow" id="pricing-ig-btn" href="#" target="_blank" rel="noopener">💌 ЗАКАЗАТЬ В INSTAGRAM</a>
+          <a class="px-btn px-btn--mint" id="pricing-tg-btn" href="#" target="_blank" rel="noopener">✈️ НАПИСАТЬ В TELEGRAM</a>
+        </div>
       </div>
     </div>
 
@@ -249,6 +277,22 @@
           </div>
         </div>
         <button class="px-btn px-btn--dark px-btn--sm finale-next-btn" id="btn-letter-next" type="button">ДАЛЬШЕ ▶</button>
+      </div>
+
+      <!-- Stage 4.5: Interactive Time Capsule for Next Year -->
+      <div class="finale-stage finale-stage--dark" id="finale-capsule" hidden>
+        <div class="capsule-card">
+          <div class="capsule-card__badge">КАПСУЛА ВРЕМЕНИ ⏳</div>
+          <h2 class="capsule-card__title" id="capsule-title">Капсула времени на 2027 💌</h2>
+          <p class="capsule-card__sub" id="capsule-subtitle">Загадай желание для вас двоих или напиши ответ на письмо ✨</p>
+          <div class="capsule-chips" id="capsule-chips"></div>
+          <textarea class="capsule-input" id="capsule-input" rows="3" maxlength="220" placeholder="Напиши здесь своё желание или ответ любимому человеку…"></textarea>
+          <div class="capsule-actions">
+            <button class="px-btn px-btn--yellow px-btn--sm" id="btn-capsule-save" type="button">💾 СОХРАНИТЬ БИЛЕТ 2027</button>
+            <button class="px-btn px-btn--mint px-btn--sm" id="btn-capsule-tg" type="button">✈️ ОТПРАВИТЬ ОТВЕТ</button>
+          </div>
+        </div>
+        <button class="px-btn px-btn--dark px-btn--sm finale-next-btn" id="btn-capsule-next" type="button">ДАЛЬШЕ ▶</button>
       </div>
 
       <!-- Stage 5: Credits -->

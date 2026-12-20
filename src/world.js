@@ -157,6 +157,8 @@ export class PixelWorld {
     this._stepSoundFlip = false;
     this.secretEggTaps = 0;
     this.secretUnlocked = false;
+    this.petJump = 0;
+    this.lastPetPos = { x: this.stops[0].x - 34, y: this.stops[0].y + 5 };
     this.cameraX = this.playerX;
     this.cameraY = this.playerY;
     this.zoom = 1;
@@ -527,6 +529,39 @@ export class PixelWorld {
         return;
       }
 
+      // Interactive couple's pet companion!
+      if (this.config.pet && this.config.pet.enabled && this.config.pet.type !== 'none') {
+        if (Math.hypot(worldPt.x - this.lastPetPos.x, worldPt.y - this.lastPetPos.y) < 28) {
+          this.petJump = 0.48;
+          const pet = this.config.pet;
+          const petSay = pet.type === 'cat'
+            ? `${pet.name || 'Котик'}: Мурр~ я всегда рядом! 🐾`
+            : `${pet.name || 'Пёсик'}: Гав-гав! Люблю вас! 🐾`;
+          this.eggBubbles.push({
+            x: this.lastPetPos.x,
+            y: this.lastPetPos.y - 26,
+            text: petSay,
+            life: 2.6,
+            maxLife: 2.6,
+          });
+          for (let k = 0; k < 10; k++) {
+            const ang = -Math.PI * (0.15 + Math.random() * 0.7);
+            const spd = 25 + Math.random() * 45;
+            this.burstSparks.push({
+              x: this.lastPetPos.x,
+              y: this.lastPetPos.y - 6,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              life: 0.7 + Math.random() * 0.3,
+              color: k % 2 === 0 ? '#ff6b9d' : '#ffd166',
+              size: 3.5,
+            });
+          }
+          this.callbacks.onPetTap?.(pet.type);
+          return;
+        }
+      }
+
       // Interactive easter eggs: cat, campfire, snowman, bunny, secret-star
       for (const prop of this.props) {
         if (
@@ -867,6 +902,9 @@ export class PixelWorld {
 
     if (this.arriveBounce > 0) {
       this.arriveBounce = Math.max(0, this.arriveBounce - dt);
+    }
+    if (this.petJump > 0) {
+      this.petJump = Math.max(0, this.petJump - dt);
     }
 
     if (this.isWalking) {
@@ -2072,6 +2110,25 @@ export class PixelWorld {
       scarfHighlight: p2Cfg.scarfHighlight || '#ffd6e0',
     };
 
+    // Draw couple's pet companion trotting happily along the road!
+    if (this.config.pet && this.config.pet.enabled && this.config.pet.type !== 'none') {
+      let petX = x - sep - 19;
+      let petY = y + 5 + jumpY + arriveJump * 0.85;
+      if (isMoving) {
+        const petTrail = isRunning ? 0.115 : 0.095;
+        const petPt = this._getPointOnRoad(this.pathProgress - petTrail * this.walkDir);
+        const trotBounce = -Math.abs(Math.sin(this.walkPhase * 1.45 + 0.9)) * (isRunning ? 5.2 : 3.2);
+        petX = petPt.x;
+        petY = petPt.y + 4 + trotBounce;
+      } else if (this.petJump > 0) {
+        const jp = 1 - this.petJump / 0.48;
+        petY -= Math.sin(jp * Math.PI) * 14;
+      }
+      this.lastPetPos.x = petX;
+      this.lastPetPos.y = petY;
+      this._drawPet(ctx, petX, petY, this.config.pet, isMoving, isRunning, isMoving ? this.walkDir : 1);
+    }
+
     // Subtle held-hands bridge between the couple
     if (!this.portalState) {
       const hx1 = Math.round((p1x + p2x) * 0.5);
@@ -2361,6 +2418,128 @@ export class PixelWorld {
     ctx.fillText(p.shortName, x + nameShift + 1, y - 47);
     ctx.fillStyle = '#fff9eb';
     ctx.fillText(p.shortName, x + nameShift, y - 48);
+  }
+
+  _drawPet(ctx, px, py, pet, isMoving, isRunning, facing = 1) {
+    const x = Math.round(px);
+    const y = Math.round(py);
+    const type = pet.type || 'corgi';
+    const fur = pet.color || '#e89643';
+    const acc = pet.accent || '#fff6e8';
+    const out = '#14111d';
+    const wag = Math.sin(this._time * (isMoving ? 22 : 12)) * 2.5;
+    const paw = isMoving ? Math.round(Math.sin(this.walkPhase * 1.5) * 2.5) : 0;
+    const bodyLen = type === 'dachshund' ? 16 : 12;
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(14, 12, 26, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 7, bodyLen * 0.65, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(x, y);
+    if (facing < 0) ctx.scale(-1, 1);
+
+    // Wagging tail (at back = negative X)
+    const tx = -Math.round(bodyLen / 2) - 3;
+    ctx.fillStyle = out;
+    if (type === 'cat') {
+      ctx.fillRect(tx - 2, -9 + Math.round(wag * 0.6), 4, 9);
+      ctx.fillStyle = fur;
+      ctx.fillRect(tx - 1, -8 + Math.round(wag * 0.6), 2.5, 7.5);
+    } else if (type === 'spitz') {
+      ctx.fillRect(tx - 1, -8 + Math.round(wag * 0.5), 6, 6);
+      ctx.fillStyle = acc;
+      ctx.fillRect(tx, -7 + Math.round(wag * 0.5), 4, 4);
+    } else {
+      // Cute stubby corgi / dachshund tail
+      ctx.fillRect(tx - 1, -5 + Math.round(wag * 0.5), 4, 4);
+      ctx.fillStyle = acc;
+      ctx.fillRect(tx, -4 + Math.round(wag * 0.5), 2.5, 2.5);
+    }
+
+    // Little paws
+    const hw = Math.round(bodyLen / 2);
+    ctx.fillStyle = out;
+    ctx.fillRect(-hw + 1 + paw, 2, 4, 5);
+    ctx.fillRect(hw - 4 - paw, 2, 4, 5);
+    ctx.fillStyle = acc;
+    ctx.fillRect(-hw + 2 + paw, 3, 2.2, 3);
+    ctx.fillRect(hw - 3 - paw, 3, 2.2, 3);
+
+    // Body
+    ctx.fillStyle = out;
+    ctx.fillRect(-hw - 1, -6, bodyLen + 2, 9);
+    ctx.fillStyle = fur;
+    ctx.fillRect(-hw, -5, bodyLen, 7);
+    // Cozy white chest/belly patch
+    ctx.fillStyle = acc;
+    ctx.fillRect(-hw + 2, -1, bodyLen - 2, 3);
+    ctx.fillRect(hw - 3, -4, 3.5, 5.5);
+
+    // Cute red/pink collar
+    ctx.fillStyle = '#ff5c8a';
+    ctx.fillRect(hw - 3, -5, 3, 2.5);
+
+    // Head (at front = positive X)
+    const hx = hw - 2;
+    ctx.fillStyle = out;
+    ctx.fillRect(hx - 2, -13, 11, 10);
+    ctx.fillStyle = type === 'spitz' ? acc : fur;
+    ctx.fillRect(hx - 1, -12, 9, 8);
+    if (type === 'corgi') {
+      ctx.fillStyle = acc;
+      ctx.fillRect(hx + 3, -11, 2, 6);
+      ctx.fillRect(hx + 2, -7, 5, 3);
+    }
+
+    // Breed ears
+    ctx.fillStyle = out;
+    if (type === 'dachshund') {
+      // Adorable floppy ears
+      ctx.fillRect(hx - 2, -12, 4, 7);
+      ctx.fillStyle = fur;
+      ctx.fillRect(hx - 1, -11, 2.5, 5.5);
+    } else {
+      // Perky pointy ears (corgi / cat / spitz)
+      ctx.fillRect(hx - 1, -17, 4, 5);
+      ctx.fillRect(hx + 4, -17, 4, 5);
+      ctx.fillStyle = fur;
+      ctx.fillRect(hx, -16, 2.2, 3.5);
+      ctx.fillRect(hx + 5, -16, 2.2, 3.5);
+      ctx.fillStyle = '#ff9ebb';
+      ctx.fillRect(hx + 0.5, -15, 1.3, 2);
+      ctx.fillRect(hx + 5.5, -15, 1.3, 2);
+    }
+
+    // Sparkle eye, blush & little nose
+    const petBlink = ((this._time + 1.3) % 4.3) > 4.16;
+    ctx.fillStyle = '#14111d';
+    if (petBlink || this.petJump > 0) {
+      ctx.fillRect(hx + 3, -9, 2.5, 1.2);
+    } else {
+      ctx.fillRect(hx + 3.5, -10, 2.2, 2.6);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(hx + 3.8, -9.8, 0.9, 0.9);
+    }
+    // Little snoot / nose
+    ctx.fillStyle = '#14111d';
+    ctx.fillRect(hx + 7.2, -8.5, 2, 1.8);
+    // Rosy cheek
+    ctx.fillStyle = 'rgba(255, 108, 148, 0.55)';
+    ctx.fillRect(hx + 2, -7.5, 2.2, 1.5);
+
+    ctx.restore();
+
+    if (pet.name && !isMoving) {
+      ctx.font = '700 8.5px "Pixelify Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.fillText(pet.name, x + 1, y - 19);
+      ctx.fillStyle = '#ffe9b8';
+      ctx.fillText(pet.name, x, y - 20);
+    }
   }
 
   _drawDialogueBubble(ctx, x, y, text) {
