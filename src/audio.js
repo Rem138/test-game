@@ -2,13 +2,74 @@
 // ПИКСЕЛЬНЫЕ ЗВУКИ, МИНИ-ПЛЕЕР ПЛЕЙЛИСТА И ПЛЕЕР ГОЛОСОВЫХ СООБЩЕНИЙ
 // ============================================================================
 
-const COZY_MELODIES = [
-  // Track 1: warm music-box lullaby
-  [392.0, 493.88, 587.33, 493.88, 440.0, 523.25, 659.25, 523.25],
-  // Track 2: dreamy autumn chord arpeggio
-  [329.63, 392.0, 493.88, 659.25, 587.33, 493.88, 392.0, 440.0],
-  // Track 3: cozy New Year chime
-  [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.0, 783.99],
+// Романтичные полифонические Lo-Fi / Rhodes мелодии (бас + аккорд + верхняя нота)
+const COZY_TRACKS = [
+  // 1. Весенний Lo-Fi (Fmaj7 -> Em7 -> Dm7 -> Cmaj7)
+  {
+    tempoMs: 460,
+    steps: [
+      { bass: 174.61, chord: [261.63, 329.63, 440.0], mel: 523.25 },
+      { mel: 659.25 },
+      { mel: 587.33 },
+      { mel: 523.25 },
+      { bass: 164.81, chord: [246.94, 329.63, 392.0], mel: 493.88 },
+      { mel: 587.33 },
+      { mel: 659.25 },
+      { mel: 493.88 },
+      { bass: 146.83, chord: [220.0, 261.63, 349.23], mel: 440.0 },
+      { mel: 523.25 },
+      { mel: 587.33 },
+      { mel: 440.0 },
+      { bass: 130.81, chord: [246.94, 329.63, 392.0], mel: 392.0 },
+      { mel: 493.88 },
+      { mel: 523.25 },
+      { mel: 659.25 },
+    ],
+  },
+  // 2. Тёплый закат (Am7 -> Fmaj7 -> Cmaj7 -> G6)
+  {
+    tempoMs: 480,
+    steps: [
+      { bass: 110.0, chord: [220.0, 261.63, 329.63], mel: 523.25 },
+      { mel: 493.88 },
+      { mel: 440.0 },
+      { mel: 392.0 },
+      { bass: 174.61, chord: [220.0, 261.63, 329.63], mel: 440.0 },
+      { mel: 523.25 },
+      { mel: 659.25 },
+      { mel: 587.33 },
+      { bass: 130.81, chord: [196.0, 246.94, 329.63], mel: 523.25 },
+      { mel: 587.33 },
+      { mel: 659.25 },
+      { mel: 783.99 },
+      { bass: 196.0, chord: [246.94, 293.66, 392.0], mel: 659.25 },
+      { mel: 587.33 },
+      { mel: 493.88 },
+      { mel: 440.0 },
+    ],
+  },
+  // 3. Новогодняя шкатулка (Cmaj7 -> Am7 -> Dm7 -> G7)
+  {
+    tempoMs: 430,
+    steps: [
+      { bass: 130.81, chord: [261.63, 329.63, 392.0], mel: 783.99 },
+      { mel: 659.25 },
+      { mel: 523.25 },
+      { mel: 659.25 },
+      { bass: 110.0, chord: [220.0, 261.63, 329.63], mel: 880.0 },
+      { mel: 783.99 },
+      { mel: 659.25 },
+      { mel: 523.25 },
+      { bass: 146.83, chord: [220.0, 293.66, 349.23], mel: 698.46 },
+      { mel: 659.25 },
+      { mel: 587.33 },
+      { mel: 523.25 },
+      { bass: 196.0, chord: [246.94, 293.66, 392.0], mel: 587.33 },
+      { mel: 659.25 },
+      { mel: 783.99 },
+      { mel: 987.77 },
+    ],
+  },
 ];
 
 export class SoundManager {
@@ -124,15 +185,47 @@ export class SoundManager {
       this.bgAudio.addEventListener('ended', () => this.nextTrack());
       this.bgAudio.play().catch(() => {});
     } else {
-      // Gentle cozy music-box loop for prototype mode
-      const melody = COZY_MELODIES[this.trackIndex % COZY_MELODIES.length];
-      this._synthTimer = setInterval(() => {
+      // Warm polyphonic Lo-Fi electric piano / music-box loop
+      const song = COZY_TRACKS[this.trackIndex % COZY_TRACKS.length];
+      const playStep = () => {
         if (!this.enabled || !this.musicPlaying) return;
-        const note = melody[this._synthStep % melody.length];
-        this._tone(note, 0.55, 'sine', 0.028);
+        const st = song.steps[this._synthStep % song.steps.length];
+        if (st.bass) this._warmNote(st.bass, 1.5, 0.042, 0);
+        if (st.chord) {
+          st.chord.forEach((f, idx) => this._warmNote(f, 1.35, 0.02, idx * 0.025));
+        }
+        if (st.mel) {
+          this._warmNote(st.mel, 0.72, 0.028, 0.01);
+          this._warmNote(st.mel * 2, 0.32, 0.008, 0.015);
+        }
         this._synthStep++;
-      }, 620);
+      };
+      playStep();
+      this._synthTimer = setInterval(playStep, song.tempoMs);
     }
+  }
+
+  _warmNote(freq, duration, gainVal = 0.03, delay = 0) {
+    if (!this.enabled) return;
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1400, now);
+    filter.frequency.exponentialRampToValueAtTime(520, now + duration);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(gainVal, now + 0.028);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.04);
   }
 
   pauseMusic() {
@@ -236,6 +329,30 @@ export class SoundManager {
       this._tone(880, 0.1, 'triangle', 0.05);
       this._tone(1046.5, 0.14, 'triangle', 0.05, 0.08);
     }
+  }
+
+  playStep(season = 'spring') {
+    if (!this.enabled) return;
+    const freq = season === 'winter' ? 210 : season.startsWith('autumn') ? 165 : 140;
+    this._tone(freq + Math.random() * 25, 0.045, 'triangle', 0.018);
+  }
+
+  playPaperRustle() {
+    if (!this.enabled) return;
+    this._tone(320, 0.06, 'sine', 0.032);
+    this._tone(480, 0.08, 'triangle', 0.026, 0.045);
+    this._tone(640, 0.09, 'sine', 0.02, 0.09);
+  }
+
+  playSecretUnlock() {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    notes.forEach((n, i) => this._warmNote(n, 0.45, 0.075, i * 0.085));
+  }
+
+  playCombo(combo = 1) {
+    const base = 523.25 * Math.pow(1.06, Math.min(10, combo));
+    this._tone(base, 0.12, 'triangle', 0.055);
+    this._tone(base * 1.25, 0.14, 'sine', 0.04, 0.045);
   }
 }
 

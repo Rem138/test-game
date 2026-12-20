@@ -40,6 +40,7 @@
           </div>
         </button>
         <p class="gift-hint" id="gift-hint">нажми на подарок</p>
+        <p class="gift-sound-hint">🎧 Включи звук — так в 10 раз атмосфернее</p>
       </div>
     </section>
 
@@ -47,9 +48,9 @@
     <section id="screen-title" class="screen" aria-label="Главный экран">
       <div class="title-overlay">
         <h1 class="title-names" id="title-names">
-          <span class="name-left">АЛЕКС</span>
+          <span class="name-left" id="title-name-1">АЛЕКС</span>
           <span class="name-heart">♥</span>
-          <span class="name-right">ЛИЗА</span>
+          <span class="name-right" id="title-name-2">ЛИЗА</span>
         </h1>
         <p class="title-subtitle" id="title-subtitle">ИГРА О НАШЕМ 2026</p>
         <div class="title-actions">
@@ -61,7 +62,7 @@
           </button>
         </div>
         <p class="title-meta" id="title-meta">загружено 0 воспоминаний • 10 глав</p>
-        <div class="demo-pill">✨ ДЕМО ДЛЯ ЗАКАЗЧИКА • имена, персонажи, фото, трек и письмо делаются под вашу пару</div>
+        <a id="title-order-btn" class="order-pill" href="#" target="_blank" rel="noopener" hidden>💌 Хочу такую игру</a>
       </div>
     </section>
 
@@ -99,12 +100,12 @@
         <div class="chapter-banner__sub" id="chapter-banner-sub">Начало нашей истории</div>
       </div>
 
-      <!-- Bottom action bar -->
-      <div class="hud-bottom">
-        <button id="btn-prev-stop" class="px-btn px-btn--dark px-btn--sm" type="button" hidden>◀ НАЗАД</button>
-        <button id="btn-open-chest" class="px-btn px-btn--mint" type="button" hidden>🎮 ОТКРЫТЬ МЕСЯЦ</button>
-        <button id="btn-open-album" class="px-btn px-btn--dark px-btn--sm" type="button" hidden title="Фото и видео месяца">📸 АЛЬБОМ</button>
-        <button id="btn-next-stop" class="px-btn px-btn--yellow" type="button">▶ В ПУТЬ: МАРТ</button>
+      <!-- Compact bottom action bar -->
+      <div class="hud-bottom" id="hud-bottom">
+        <button id="btn-prev-stop" class="px-btn px-btn--dark px-btn--icon" type="button" hidden title="Назад" aria-label="Предыдущий месяц">◀</button>
+        <button id="btn-open-chest" class="px-btn px-btn--mint hud-bottom__main" type="button" hidden>🎮 ОТКРЫТЬ</button>
+        <button id="btn-open-album" class="px-btn px-btn--dark px-btn--icon" type="button" hidden title="Фотоальбом месяца" aria-label="Фотоальбом">📸</button>
+        <button id="btn-next-stop" class="px-btn px-btn--yellow hud-bottom__next" type="button">▶ В ПУТЬ: МАРТ</button>
       </div>
     </section>
 
@@ -176,6 +177,22 @@
       </div>
     </div>
 
+    <!-- MODAL: SECRET VIP COUPON EASTER EGG -->
+    <div id="modal-coupon" class="modal" role="dialog" aria-modal="true" aria-labelledby="coupon-title" hidden>
+      <div class="modal__backdrop" data-close-modal="coupon"></div>
+      <div class="coupon-card">
+        <div class="coupon-card__badge" id="coupon-badge">СЕКРЕТНАЯ ПАСХАЛКА 🎟️</div>
+        <h2 class="coupon-card__title" id="coupon-title">ТЫ НАШЛА ТАЙНЫЙ КУПОН!</h2>
+        <div class="coupon-ticket">
+          <div class="coupon-ticket__headline" id="coupon-headline">Романтический ужин на твой выбор 🍷✨</div>
+          <p class="coupon-ticket__body" id="coupon-body"></p>
+          <div class="coupon-ticket__code" id="coupon-code">LOVE-2026-VIP</div>
+        </div>
+        <p class="coupon-card__hint" id="coupon-hint"></p>
+        <button class="px-btn px-btn--yellow" type="button" data-close-modal="coupon">❤️ ЗАБРАТЬ КУПОН</button>
+      </div>
+    </div>
+
     <!-- MODAL: FINALE LOCKED (COUNTDOWN TO 01.01.2027 00:00) -->
     <div id="modal-lock" class="modal" role="dialog" aria-modal="true" aria-labelledby="lock-title" hidden>
       <div class="modal__backdrop" data-close-modal="lock"></div>
@@ -205,7 +222,10 @@
       <!-- Stage 2: Heart Collage -->
       <div class="finale-stage finale-stage--dark" id="finale-heart" hidden>
         <div class="heart-container" id="heart-container"></div>
-        <button class="px-btn px-btn--dark px-btn--sm finale-next-btn" id="btn-heart-next" type="button">ДАЛЬШЕ ▶</button>
+        <div class="finale-bottom-bar">
+          <button class="px-btn px-btn--mint px-btn--sm" id="btn-share-story" type="button">📸 ОТКРЫТКА В STORIES</button>
+          <button class="px-btn px-btn--dark px-btn--sm" id="btn-heart-next" type="button">ДАЛЬШЕ ▶</button>
+        </div>
       </div>
 
       <!-- Stage 3: Year Stats -->
@@ -234,8 +254,14 @@
       <!-- Stage 5: Credits -->
       <div class="finale-stage finale-stage--dark" id="finale-credits" hidden>
         <div class="credits-box" id="credits-box"></div>
+        <div class="order-cta-card" id="credits-order-cta" hidden>
+          <div class="order-cta-card__title" id="order-cta-title">Хочешь такую же игру про вашу пару?</div>
+          <p class="order-cta-card__desc" id="order-cta-desc"></p>
+          <a class="px-btn px-btn--yellow order-cta-card__btn" id="order-cta-link" href="#" target="_blank" rel="noopener">💌 ЗАКАЗАТЬ СВОЮ ИГРУ</a>
+        </div>
         <div class="credits-actions">
-          <button class="px-btn px-btn--yellow" id="btn-replay" type="button">↺ НА КАРТУ</button>
+          <button class="px-btn px-btn--mint px-btn--sm" id="btn-share-story-credits" type="button">📸 ОТКРЫТКА В STORIES</button>
+          <button class="px-btn px-btn--dark px-btn--sm" id="btn-replay" type="button">↺ НА КАРТУ</button>
         </div>
       </div>
     </section>

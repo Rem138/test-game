@@ -70,7 +70,7 @@ function buildMonthEpisode(chapter, items) {
   // Март — живое знакомство на улице + мини-игра «Собери смелость!»
   if (chapter.id === 'mar') {
     const marSteps = [
-      ['say', '', 'Март. Вечерняя улица. (Демо: здесь будут ваши реальные диалоги и история)'],
+      ['say', '', 'Март. Тёплая вечерняя улица и свет уличных фонарей...'],
       ['walk', 95, -40],
       ['say', 'M', 'Вот это встреча... Если не подойду сейчас — потом точно пожалею.'],
       ['emo', 'M', '!'],
@@ -96,7 +96,7 @@ function buildMonthEpisode(chapter, items) {
     if (photoItems.length > 0) marSteps.push(['photoDeck']);
     marSteps.push(
       ['walk', 120, 150],
-      ['say', '', 'Так и началась их история. (Все реплики и фото настраиваются под вас)'],
+      ['say', '', 'Так и началась их история — с одного смелого шага и чашки кофе ❤️'],
       ['finish']
     );
     return {
@@ -106,7 +106,7 @@ function buildMonthEpisode(chapter, items) {
   }
 
   const steps = [
-    ['say', '', `${chapter.name}. ${chapter.title}. (Здесь будут ваши диалоги)`],
+    ['say', '', `${chapter.name}. ${chapter.title}...`],
     ['walk', 102, 166],
     ['say', 'M', chapter.dialogue || `Помнишь этот момент в ${chapter.name.toLowerCase()}?`],
     ['emo', 'A', '♥'],
@@ -220,31 +220,35 @@ function buildChibiPalette(coupleConfig) {
   const p2 = coupleConfig?.partner2 || {};
   return {
     M: {
-      o: '#120e18',
+      o: '#120f1c',
       s: p1.skinColor || '#f5d2b8',
-      h: p1.hairColor || '#111116',
-      H: p1.hairHighlight || '#2b2b36',
-      e: '#120e18',
-      b: '#f19a9a',
-      m: '#b8605f',
-      c: p1.shirtColor || '#16161d',
-      d: p1.shirtAccent || '#2c2c38',
-      p: p1.pantsColor || '#121218',
-      W: p1.metalColor || '#c9d1de',
+      h: p1.hairColor || '#161620',
+      H: p1.hairHighlight || '#36364a',
+      e: '#161321',
+      b: '#f48fa0',
+      m: '#a85a60',
+      c: p1.shirtColor || '#1b1b26',
+      d: p1.shirtAccent || '#323244',
+      p: p1.pantsColor || '#15151f',
+      W: '#eef2f9',
+      sc: p1.scarfColor || '#d9485f',
+      scH: p1.scarfHighlight || '#ff7b89',
       curly: p1.hairStyle === 'curly-voluminous',
     },
     A: {
-      o: '#120e18',
+      o: '#120f1c',
       s: p2.skinColor || '#f8d8c0',
-      h: p2.hairColor || '#101015',
-      H: p2.hairHighlight || '#292935',
-      e: '#120e18',
+      h: p2.hairColor || '#15141e',
+      H: p2.hairHighlight || '#343248',
+      e: '#161321',
       b: '#f48fa0',
-      m: '#c0606a',
-      c: p2.shirtColor || '#17161e',
-      d: p2.shirtAccent || '#2d2a38',
-      p: p2.pantsColor || '#111117',
-      W: p2.metalColor || '#d4dbe8',
+      m: '#b25c68',
+      c: p2.shirtColor || '#1d1b28',
+      d: p2.shirtAccent || '#363148',
+      p: p2.pantsColor || '#14141e',
+      W: '#eef2f9',
+      sc: p2.scarfColor || '#f7a8b8',
+      scH: p2.scarfHighlight || '#ffd6e0',
       curly: false,
     },
   };
@@ -260,28 +264,44 @@ function makeChibiSprite(pal, key, frame, closedEyes) {
   const r = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
   const a = frame ? 1 : 0;
 
+  // Legs & crisp white-sole sneakers
   r(p.o, 4, 19, 3, 3); r(p.o, 9, 19, 3, 3);
   r(p.p, 5, 19, 1, 2); r(p.p, 10, 19, 1, 2);
   r(p.o, 3 - a, 21, 5, 3); r(p.o, 9 + a, 21, 5, 3);
   r(p.W, 4 - a, 22, 3, 1); r(p.W, 10 + a, 22, 3, 1);
 
+  // Torso + outfit details matching map characters
   r(p.o, 3, 12, 10, 8); r(p.c, 4, 13, 8, 6); r(p.d, 4, 17, 8, 2);
   if (isGirl) {
-    r(p.W, 6, 13, 4, 1); r('#ff6a8a', 7, 14, 2, 2);
+    // Cozy cream sweater + golden buttons
+    r('#f6efe8', 6, 13, 4, 5);
+    r('#f2c14e', 5, 15, 1, 1); r('#f2c14e', 10, 15, 1, 1);
+    r('#f2c14e', 5, 17, 1, 1); r('#f2c14e', 10, 17, 1, 1);
   } else {
-    r(p.W, 6, 13, 1, 3); r(p.W, 9, 13, 1, 3); r(p.d, 5, 16, 6, 1);
+    // Hoodie drawstrings + white tee hem
+    r('#eceef4', 4, 18, 8, 1);
+    r('#dde3ee', 6, 14, 1, 3); r('#dde3ee', 9, 14, 1, 3);
+    r(p.d, 5, 16, 6, 2);
   }
 
+  // Arms & hands
   r(p.o, 1, 13, 3, 7); r(p.c, 2, 14, 1, 4); r(p.s, 2, 18, 1, 1);
   r(p.o, 12, 13, 3, 7); r(p.c, 13, 14, 1, 4); r(p.s, 13, 18, 1, 1);
 
-  r(p.o, 2, 1, 12, 12); r(p.s, 3, 2, 10, 10);
+  // Cozy scarf matching map!
+  r(p.sc, 4, 12, 8, 2);
+  r(p.scH, 5, 12, 4, 1);
+  r(p.sc, isGirl ? 11 : 3, 14, 2, 2);
+
+  // Chibi head + hair + sparkle eyes
+  r(p.o, 2, 1, 12, 11); r(p.s, 3, 2, 10, 10);
   r(p.h, 2, 1, 12, 5); r(p.h, 2, 6, 2, 4); r(p.h, 12, 6, 2, 4);
   r(p.h, 3, 6, 4, 1); r(p.H, 5, 2, 3, 1);
   if (isGirl) {
     r(p.h, 2, 10, 2, 7); r(p.h, 12, 10, 2, 7);
     r(p.h, 14, 4, 2, 12); r(p.H, 14, 5, 1, 4);
-    r('#ff5c8a', 13, 3, 3, 2);
+    r('#ff6b9d', 12, 3, 3, 2);
+    r('#ffd6e0', 13, 3, 1, 1);
   } else {
     r(p.h, 1, 2, 1, 4); r(p.h, 14, 2, 1, 4);
     if (p.curly) {
@@ -337,6 +357,10 @@ export class PixelStoryGame {
     this.rafId = null;
     this.musicTimer = null;
     this.lastTs = 0;
+    this.shakeT = 0;
+    this.shakeMag = 0;
+    this.popups = [];
+    this.combo = 0;
 
     let sd = 7;
     const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -1113,12 +1137,24 @@ export class PixelStoryGame {
     this._adv();
   }
 
+  _juice(x, y, text = '', col = '#ffd34d', shake = 3.2, vib = 18) {
+    this.shakeT = 0.22;
+    this.shakeMag = shake;
+    if (text) {
+      this.popups.push({ x, y, text, col, life: 0.85, maxLife: 0.85 });
+    }
+    try {
+      if (navigator.vibrate) navigator.vibrate(vib);
+    } catch (_) {}
+  }
+
   _hitRhythm() {
     const rg = this.rhythmGame;
     if (!rg || rg.won) return;
-    // Зелёная зона попадания: ring от 0.16 до 0.44
+    // Зелёная зона попадания: ring от 0.14 до 0.46
     if (rg.ring >= 0.14 && rg.ring <= 0.46) {
       rg.hits++;
+      this.combo++;
       rg.msg = rg.hits >= rg.goal ? 'В САМОЕ СЕРДЦЕ!' : 'ТОЧНО В РИТМ! ♥';
       rg.msgCol = '#3ddc84';
       rg.msgT = 0.85;
@@ -1126,16 +1162,19 @@ export class PixelStoryGame {
       rg.speed += 0.12;
       this._sfx([587, 784, 1046]);
       this._boom(W / 2, 224, 24, ['#ff6a8a', '#ffd34d', '#fff']);
+      this._juice(W / 2, 196, this.combo > 1 ? `x${this.combo} ИДЕАЛЬНО! ♥` : '+1 В РИТМ!', '#ffd34d', 4, 22);
       if (rg.hits >= rg.goal) {
         rg.won = true;
         rg.wonT = 1.4;
       }
     } else {
+      this.combo = 0;
       rg.msg = 'ПОЧТИ! ЕЩЁ РАЗ';
       rg.msgCol = '#ff6a6a';
       rg.msgT = 0.7;
       rg.ring = 1;
       this._sfx([280, 240]);
+      this._juice(W / 2, 196, '', '#ff6a6a', 2.5, 10);
     }
   }
 
@@ -1156,6 +1195,7 @@ export class PixelStoryGame {
         mg.picked = [];
         this._sfx([659, 880]);
         this._boom(W / 2, 230, 18, ['#ffd36a', '#ff6a8a', '#74dca5']);
+        this._juice(W / 2, 200, 'ПАРА! ♥', '#74dca5', 3.2, 20);
         if (mg.cards.every((c) => c.matched)) {
           mg.won = true;
           mg.wonT = 1.3;
@@ -1175,6 +1215,7 @@ export class PixelStoryGame {
     b.lit = true;
     this._sfx([523 + idx * 75, 784 + idx * 60]);
     this._boom(b.x, b.y, 14, [b.col, '#ffffff', '#ffd34d']);
+    this._juice(b.x, b.y - 12, '✨', b.col, 2.5, 16);
     if (lg.bulbs.every((it) => it.lit)) {
       lg.won = true;
       lg.wonT = 1.35;
@@ -1192,8 +1233,10 @@ export class PixelStoryGame {
       qg.score++;
       this._sfx([523, 659, 784]);
       this._boom(W / 2, 160, 20, ['#ffd36a', '#ff6a8a', '#74dca5']);
+      this._juice(W / 2, 150, 'ВЕРНО! ♥', '#74dca5', 3.5, 22);
     } else {
       this._sfx([330, 294]);
+      this._juice(W / 2, 150, '', '#ff6a6a', 2.5, 10);
     }
     qg.ok = ok;
     qg.feedback = ok ? item.ok : item.bad;
@@ -1261,6 +1304,12 @@ export class PixelStoryGame {
       f();
     }
     if (this.toast > 0) this.toast -= dt;
+    if (this.shakeT > 0) this.shakeT = Math.max(0, this.shakeT - dt);
+    this.popups = this.popups.filter((p) => {
+      p.y -= 26 * dt;
+      p.life -= dt;
+      return p.life > 0;
+    });
 
     // Атмосферные частицы под каждую из 6 локаций
     if (this.mode === 'title' || this.mode === 'scene' || this.mode === 'letter' || this.mode === 'done') {
@@ -1372,6 +1421,7 @@ export class PixelStoryGame {
             cg.score++;
             this._sfx(it.kind === 'ticket' ? [659, 880, 1046] : [587, 784]);
             this._boom(it.x, it.y, 12, ['#ffd36a', '#ff6a8a', '#fff']);
+            this._juice(it.x, it.y - 10, cg.score > 1 ? `x${cg.score} ♥` : '+1 ♥', '#ffd36a', 3.0, 16);
             if (cg.score >= cg.goal) {
               cg.won = true;
               cg.wonT = 1.4;
@@ -1909,6 +1959,11 @@ export class PixelStoryGame {
 
   _draw() {
     this.btns = [];
+    const sh = this.shakeT > 0 ? (this.shakeT / 0.22) * this.shakeMag : 0;
+    this.ctx.save();
+    if (sh > 0.2) {
+      this.ctx.translate((Math.random() - 0.5) * sh * 2, (Math.random() - 0.5) * sh * 2);
+    }
     if (this.mode === 'title') {
       this._drawTitle();
     } else if (this.mode === 'card') {
@@ -1938,6 +1993,15 @@ export class PixelStoryGame {
     } else {
       this._drawDone();
     }
+
+    // Floating juicy combo popups
+    for (const p of this.popups) {
+      this.ctx.save();
+      this.ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 0.35));
+      this._T(p.text, p.x, p.y, p.col, 9, 'center');
+      this.ctx.restore();
+    }
+    this.ctx.restore();
 
     if (this.mode !== 'card') this.ctx.drawImage(this.VIG, 0, 0);
     if (this.fa > 0) this._R(0, 0, W, H, `rgba(0,0,0,${this.fa})`);

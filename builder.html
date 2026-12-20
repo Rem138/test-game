@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Конструктор заказов — Пиксельная игра для пар</title>
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #110d1f;
+      --card: #1b1530;
+      --border: #382c5c;
+      --accent: #ffd166;
+      --mint: #74dca5;
+      --pink: #ff6b9d;
+      --text: #f7f2eb;
+      --muted: #b0a6c9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Pixelify Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top, #241942 0%, var(--bg) 65%);
+      color: var(--text);
+      padding: 24px 16px 80px;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+      margin-bottom: 22px; padding-bottom: 16px; border-bottom: 2px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 28px; color: var(--accent); }
+    .sub { color: var(--muted); font-size: 14px; margin: 4px 0 0; }
+    .btn {
+      cursor: pointer; border: 2px solid #0d0917; font-family: inherit; font-weight: 700;
+      padding: 11px 18px; border-radius: 10px; font-size: 15px; transition: transform 0.12s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn--gold { background: var(--accent); color: #161124; }
+    .btn--mint { background: var(--mint); color: #10201a; }
+    .btn--dark { background: #292044; color: var(--text); border-color: var(--border); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .card {
+      background: var(--card); border: 2px solid var(--border); border-radius: 14px;
+      padding: 18px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+    .card h2 { margin: 0 0 14px; font-size: 19px; color: var(--accent); }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+    input[type="text"], input[type="number"], input[type="datetime-local"], textarea, select {
+      width: 100%; background: #120e22; color: var(--text); border: 1.5px solid #413469;
+      border-radius: 8px; padding: 9px 11px; font-family: inherit; font-size: 14px;
+    }
+    textarea { min-height: 92px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .color-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    input[type="color"] {
+      width: 100%; height: 36px; border: 1.5px solid #413469; border-radius: 8px;
+      background: #120e22; cursor: pointer; padding: 2px;
+    }
+    .preview-box {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: linear-gradient(180deg, #27375e 0%, #3d634d 62%, #d8c6a2 62%, #d8c6a2 100%);
+      border: 2px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px;
+    }
+    #char-preview { image-rendering: pixelated; width: 220px; height: 120px; }
+    .chapter-card {
+      background: #151027; border: 1.5px solid #332754; border-radius: 10px;
+      padding: 14px; margin-bottom: 12px;
+    }
+    .chapter-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .chapter-head strong { color: var(--mint); font-size: 16px; }
+    .photo-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .thumb {
+      position: relative; width: 64px; height: 74px; background: #fff; padding: 3px 3px 12px; border-radius: 3px;
+    }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb button {
+      position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%;
+      border: none; background: #ff4d6d; color: #fff; font-weight: 700; cursor: pointer; font-size: 11px;
+    }
+    .toggle-line { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--text); font-size: 14px; cursor: pointer; }
+    .sticky-bar {
+      position: fixed; left: 0; right: 0; bottom: 0; background: rgba(17, 13, 31, 0.94);
+      border-top: 2px solid var(--border); padding: 12px 16px; display: flex; justify-content: center; gap: 12px; z-index: 50;
+    }
+    .toast {
+      position: fixed; top: 18px; right: 18px; background: var(--mint); color: #0e1e17;
+      padding: 10px 16px; border-radius: 10px; font-weight: 700; display: none; z-index: 99;
+    }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast">Готово! Файл data.js скачан ✅</div>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>🕹️ Конструктор заказов</h1>
+        <p class="sub">Собери персональную игру для клиента за 10 минут — замени один файл <code>src/data.js</code></p>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <a class="btn btn--dark" href="index.html" target="_blank" style="text-decoration:none;">▶ Открыть игру</a>
+        <button class="btn btn--gold" id="btn-export-top" type="button">💾 Скачать src/data.js</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Основные данные пары -->
+      <section class="card">
+        <h2>1. Пара и настройки</h2>
+        <div class="row">
+          <div>
+            <label>Имя партнёра 1 (слева)</label>
+            <input type="text" id="p1-name" />
+          </div>
+          <div>
+            <label>Имя партнёра 2 (справа)</label>
+            <input type="text" id="p2-name" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Бирка подарка «Кому»</label>
+            <input type="text" id="gift-to" />
+          </div>
+          <div>
+            <label>Бирка подарка «От кого»</label>
+            <input type="text" id="gift-from" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Год игры</label>
+            <input type="number" id="game-year" />
+          </div>
+          <div>
+            <label>Дней вместе (в финале)</label>
+            <input type="number" id="days-count" />
+          </div>
+        </div>
+        <label>Подзаголовок на стартовом экране</label>
+        <input type="text" id="title-sub" />
+        <label>Дата открытия финала (таймер)</label>
+        <input type="datetime-local" id="unlock-date" />
+        <label class="toggle-line">
+          <input type="checkbox" id="is-demo" />
+          Показать кнопки «Хочу такую игру» (снять для оплаченного заказа клиента!)
+        </label>
+        <label>Ссылка для заказа (Instagram / Telegram)</label>
+        <input type="text" id="order-link" placeholder="https://instagram.com/твой_ник" />
+      </section>
+
+      <!-- Внешность персонажей с живым предпросмотром -->
+      <section class="card">
+        <h2>2. Внешность персонажей</h2>
+        <div class="preview-box">
+          <canvas id="char-preview" width="110" height="60"></canvas>
+        </div>
+
+        <strong style="color:var(--mint); font-size:14px;">Партнёр 1</strong>
+        <div class="color-row">
+          <div><label>Волосы</label><input type="color" id="p1-hair" /></div>
+          <div><label>Худи</label><input type="color" id="p1-shirt" /></div>
+          <div><label>Шарф</label><input type="color" id="p1-scarf" /></div>
+        </div>
+        <label>Причёска</label>
+        <select id="p1-hairstyle">
+          <option value="curly-voluminous">Кудрявые объёмные</option>
+          <option value="straight-long">Длинные прямые</option>
+        </select>
+
+        <div style="height:10px"></div>
+        <strong style="color:var(--pink); font-size:14px;">Партнёр 2</strong>
+        <div class="color-row">
+          <div><label>Волосы</label><input type="color" id="p2-hair" /></div>
+          <div><label>Пальто</label><input type="color" id="p2-shirt" /></div>
+          <div><label>Шарф</label><input type="color" id="p2-scarf" /></div>
+        </div>
+        <label>Причёска</label>
+        <select id="p2-hairstyle">
+          <option value="straight-long">Длинные прямые + заколка</option>
+          <option value="curly-voluminous">Кудрявые объёмные</option>
+        </select>
+      </section>
+    </div>
+
+    <div class="grid">
+      <!-- Финальное письмо -->
+      <section class="card">
+        <h2>3. Финальное письмо и музыка</h2>
+        <label>Заголовок письма</label>
+        <input type="text" id="letter-title" />
+        <label>Текст письма (печатается под салют)</label>
+        <textarea id="letter-text"></textarea>
+        <label>MP3-трек пары (путь, например assets/music/song.mp3 — или пусто для Lo-Fi)</label>
+        <input type="text" id="track-url" placeholder="assets/music/our-song.mp3" />
+        <label>Название трека в плеере</label>
+        <input type="text" id="track-title" />
+      </section>
+
+      <!-- Секретный VIP-купон -->
+      <section class="card">
+        <h2>4. Секретный купон (пасхалка 🎟️)</h2>
+        <label>Заголовок купона</label>
+        <input type="text" id="coupon-headline" />
+        <label>Описание купона</label>
+        <textarea id="coupon-body"></textarea>
+        <label>Промокод / номер билета</label>
+        <input type="text" id="coupon-code" />
+      </section>
+    </div>
+
+    <!-- Главы и фото -->
+    <section class="card">
+      <h2>5. Главы года и фотографии клиента</h2>
+      <p class="sub" style="margin-bottom:14px;">
+        Загружай фото прямо сюда (автоматически оптимизируются под полароид) — они сразу вошьются в <code>data.js</code>.
+      </p>
+      <div id="chapters-list"></div>
+    </section>
+  </div>
+
+  <div class="sticky-bar">
+    <button class="btn btn--mint" id="btn-export-bottom" type="button">💾 Скачать готовый src/data.js</button>
+    <button class="btn btn--dark" id="btn-copy-code" type="button">📋 Скопировать код</button>
+  </div>
+
+  <script type="module">
+    import { GAME_CONFIG, CHAPTERS } from './src/data.js';
+
+    const state = {
+      config: structuredClone(GAME_CONFIG),
+      chapters: structuredClone(CHAPTERS),
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    // Populate inputs
+    function initForm() {
+      const c = state.config;
+      $('p1-name').value = c.couple.partner1.name;
+      $('p2-name').value = c.couple.partner2.name;
+      $('gift-to').value = c.giftTag.to;
+      $('gift-from').value = c.giftTag.from;
+      $('game-year').value = c.year;
+      $('days-count').value = c.finale.stats.daysCount;
+      $('title-sub').value = c.titleSubtitle;
+      $('unlock-date').value = (c.unlockDateISO || '2027-01-01T00:00').slice(0, 16);
+      $('is-demo').checked = Boolean(c.isDemo);
+      $('order-link').value = c.orderLink || '';
+
+      $('p1-hair').value = c.couple.partner1.hairColor;
+      $('p1-shirt').value = c.couple.partner1.shirtColor;
+      $('p1-scarf').value = c.couple.partner1.scarfColor || '#d9485f';
+      $('p1-hairstyle').value = c.couple.partner1.hairStyle;
+
+      $('p2-hair').value = c.couple.partner2.hairColor;
+      $('p2-shirt').value = c.couple.partner2.shirtColor;
+      $('p2-scarf').value = c.couple.partner2.scarfColor || '#f7a8b8';
+      $('p2-hairstyle').value = c.couple.partner2.hairStyle;
+
+      $('letter-title').value = c.finale.letterTitle;
+      $('letter-text').value = c.finale.letterText;
+      $('track-url').value = c.playlist[0]?.url || '';
+      $('track-title').value = c.playlist[0]?.title || 'Наш трек';
+
+      $('coupon-headline').value = c.secretCoupon?.headline || '';
+      $('coupon-body').value = c.secretCoupon?.body || '';
+      $('coupon-code').value = c.secretCoupon?.code || 'LOVE-VIP';
+
+      renderChapters();
+      drawPreview();
+    }
+
+    function drawPreview() {
+      const cvs = $('char-preview');
+      const ctx = cvs.getContext('2d');
+      ctx.clearRect(0, 0, cvs.width, cvs.height);
+
+      const drawMini = (x, y, hair, shirt, scarf, isGirl, curly) => {
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.fillRect(x - 7, y + 10, 14, 3);
+        if (!curly) {
+          ctx.fillStyle = hair;
+          ctx.fillRect(x - 7, y - 20, 14, 18);
+        }
+        ctx.fillStyle = '#151520';
+        ctx.fillRect(x - 5, y, 4, 8);
+        ctx.fillRect(x + 1, y, 4, 8);
+        ctx.fillStyle = '#eef2f9';
+        ctx.fillRect(x - 5, y + 7, 4, 2);
+        ctx.fillRect(x + 1, y + 7, 4, 2);
+        ctx.fillStyle = shirt;
+        ctx.fillRect(x - 6, y - 10, 12, 11);
+        ctx.fillStyle = scarf;
+        ctx.fillRect(x - 6, y - 11, 12, 3);
+        ctx.fillRect(isGirl ? x + 4 : x - 7, y - 9, 3, 4);
+        ctx.fillStyle = '#f6d5bc';
+        ctx.fillRect(x - 5, y - 21, 10, 10);
+        ctx.fillStyle = '#14111d';
+        ctx.fillRect(x - 3, y - 17, 2, 3);
+        ctx.fillRect(x + 1, y - 17, 2, 3);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(x - 3, y - 17, 1, 1);
+        ctx.fillRect(x + 1, y - 17, 1, 1);
+        ctx.fillStyle = hair;
+        ctx.fillRect(x - 6, y - 24, 12, 5);
+        if (curly) ctx.fillRect(x - 5, y - 26, 10, 3);
+        if (isGirl) {
+          ctx.fillStyle = '#ff6b9d';
+          ctx.fillRect(x + 3, y - 22, 3, 2);
+        }
+      };
+
+      drawMini(36, 44, $('p1-hair').value, $('p1-shirt').value, $('p1-scarf').value, false, $('p1-hairstyle').value === 'curly-voluminous');
+      drawMini(74, 44, $('p2-hair').value, $('p2-shirt').value, $('p2-scarf').value, true, $('p2-hairstyle').value === 'curly-voluminous');
+    }
+
+    ['p1-hair', 'p1-shirt', 'p1-scarf', 'p1-hairstyle', 'p2-hair', 'p2-shirt', 'p2-scarf', 'p2-hairstyle'].forEach((id) => {
+      $(id).addEventListener('input', drawPreview);
+    });
+
+    function getChapterPhotos(ch) {
+      const list = [];
+      if (ch.days) {
+        for (const arr of Object.values(ch.days)) list.push(...arr);
+      }
+      return list;
+    }
+
+    function compressImage(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 900;
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * scale);
+            c.height = Math.round(img.height * scale);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            resolve(c.toDataURL('image/jpeg', 0.82));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderChapters() {
+      const box = $('chapters-list');
+      box.innerHTML = '';
+      state.chapters.forEach((ch, idx) => {
+        const photos = getChapterPhotos(ch);
+        const div = document.createElement('div');
+        div.className = 'chapter-card';
+        div.innerHTML = `
+          <div class="chapter-head">
+            <strong>Глава ${idx + 1}: ${ch.name}</strong>
+            <label style="margin:0; cursor:pointer; color:var(--accent);">
+              ➕ Загрузить фото
+              <input type="file" accept="image/*" multiple style="display:none" data-ch="${idx}" />
+            </label>
+          </div>
+          <div class="row">
+            <div><label>Заголовок главы</label><input type="text" data-field="title" data-ch="${idx}" value="${ch.title.replace(/"/g, '&quot;')}" /></div>
+            <div><label>Фраза пары на карте</label><input type="text" data-field="dialogue" data-ch="${idx}" value="${ch.dialogue.replace(/"/g, '&quot;')}" /></div>
+          </div>
+          <div class="photo-thumbs" id="thumbs-${idx}"></div>
+        `;
+        box.appendChild(div);
+
+        const thumbs = div.querySelector(`#thumbs-${idx}`);
+        photos.forEach((p, pIdx) => {
+          const t = document.createElement('div');
+          t.className = 'thumb';
+          t.innerHTML = `<img src="${p.src}" alt="" /><button type="button" title="Удалить">×</button>`;
+          t.querySelector('button').addEventListener('click', () => {
+            const arr = getChapterPhotos(ch);
+            arr.splice(pIdx, 1);
+            ch.days = { 15: arr };
+            renderChapters();
+          });
+          thumbs.appendChild(t);
+        });
+
+        div.querySelectorAll('input[data-field]').forEach((inp) => {
+          inp.addEventListener('input', () => {
+            ch[inp.dataset.field] = inp.value;
+          });
+        });
+
+        div.querySelector('input[type="file"]').addEventListener('change', async (e) => {
+          const files = Array.from(e.target.files || []);
+          const existing = getChapterPhotos(ch).filter((it) => !it.src.startsWith('data:image/svg+xml'));
+          for (const f of files) {
+            const dataUrl = await compressImage(f);
+            existing.push({
+              type: 'image',
+              src: dataUrl,
+              caption: ch.title,
+              tag: `${ch.name} ${$('game-year').value}`,
+            });
+          }
+          ch.days = { 15: existing };
+          renderChapters();
+        });
+      });
+    }
+
+    function buildDataJsSource() {
+      const c = structuredClone(state.config);
+      c.isDemo = $('is-demo').checked;
+      c.orderLink = $('order-link').value.trim() || 'https://instagram.com/';
+      c.couple.partner1.name = $('p1-name').value.trim() || 'Алекс';
+      c.couple.partner1.shortName = c.couple.partner1.name;
+      c.couple.partner1.hairColor = $('p1-hair').value;
+      c.couple.partner1.shirtColor = $('p1-shirt').value;
+      c.couple.partner1.scarfColor = $('p1-scarf').value;
+      c.couple.partner1.hairStyle = $('p1-hairstyle').value;
+
+      c.couple.partner2.name = $('p2-name').value.trim() || 'Лиза';
+      c.couple.partner2.shortName = c.couple.partner2.name;
+      c.couple.partner2.hairColor = $('p2-hair').value;
+      c.couple.partner2.shirtColor = $('p2-shirt').value;
+      c.couple.partner2.scarfColor = $('p2-scarf').value;
+      c.couple.partner2.hairStyle = $('p2-hairstyle').value;
+
+      c.giftTag.to = $('gift-to').value.trim();
+      c.giftTag.from = $('gift-from').value.trim();
+      c.year = Number($('game-year').value) || 2026;
+      c.titleSubtitle = $('title-sub').value.trim();
+      c.unlockDateISO = ($('unlock-date').value || '2027-01-01T00:00') + ':00';
+      c.finale.stats.daysCount = Number($('days-count').value) || 365;
+      c.finale.letterTitle = $('letter-title').value;
+      c.finale.letterText = $('letter-text').value;
+      c.finale.credits[0].value = `${c.couple.partner1.name} ♥ ${c.couple.partner2.name}`;
+
+      c.secretCoupon.headline = $('coupon-headline').value;
+      c.secretCoupon.body = $('coupon-body').value;
+      c.secretCoupon.code = $('coupon-code').value;
+
+      const tUrl = $('track-url').value.trim();
+      c.playlist[0] = {
+        title: $('track-title').value.trim() || 'Наш трек',
+        artist: '',
+        url: tUrl || null,
+      };
+
+      return `// Сгенерировано в Конструкторе заказов\nexport const GAME_CONFIG = ${JSON.stringify(c, null, 2)};\n\nexport const CHAPTERS = ${JSON.stringify(state.chapters, null, 2)};\n`;
+    }
+
+    function showToast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 2400);
+    }
+
+    function downloadDataJs() {
+      const code = buildDataJsSource();
+      const blob = new Blob([code], { type: 'application/javascript;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'data.js';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      showToast('Файл data.js скачан! Замени им src/data.js ✅');
+    }
+
+    $('btn-export-top').addEventListener('click', downloadDataJs);
+    $('btn-export-bottom').addEventListener('click', downloadDataJs);
+    $('btn-copy-code').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(buildDataJsSource());
+      showToast('Код data.js скопирован в буфер 📋');
+    });
+
+    initForm();
+  </script>
+</body>
+</html>

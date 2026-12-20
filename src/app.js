@@ -49,13 +49,35 @@ const screens = {
 const modals = {
   deck: document.getElementById('modal-deck'),
   lock: document.getElementById('modal-lock'),
+  coupon: document.getElementById('modal-coupon'),
 };
 
 document.getElementById('gift-tag-to').textContent = GAME_CONFIG.giftTag.to;
 document.getElementById('gift-tag-from').textContent = GAME_CONFIG.giftTag.from;
+const tName1 = document.getElementById('title-name-1');
+const tName2 = document.getElementById('title-name-2');
+if (tName1) tName1.textContent = GAME_CONFIG.couple.partner1.name.toUpperCase();
+if (tName2) tName2.textContent = GAME_CONFIG.couple.partner2.name.toUpperCase();
 document.getElementById('title-subtitle').textContent = GAME_CONFIG.titleSubtitle;
 document.getElementById('hud-couple-label').textContent = `${GAME_CONFIG.couple.partner1.name} • ${GAME_CONFIG.couple.partner2.name}`;
 document.getElementById('title-meta').textContent = `загружено ${allMemories.length} воспоминаний • ${CHAPTERS.length} глав`;
+
+// Subtle demo order links (hidden automatically for paid client builds when isDemo === false)
+if (GAME_CONFIG.isDemo) {
+  const titleOrderBtn = document.getElementById('title-order-btn');
+  if (titleOrderBtn) {
+    titleOrderBtn.hidden = false;
+    titleOrderBtn.href = GAME_CONFIG.orderLink || '#';
+    titleOrderBtn.textContent = GAME_CONFIG.orderButtonText || '💌 Хочу такую игру';
+  }
+  const ctaCard = document.getElementById('credits-order-cta');
+  if (ctaCard) {
+    ctaCard.hidden = false;
+    document.getElementById('order-cta-title').textContent = GAME_CONFIG.orderCtaTitle || 'Хочешь такую же игру про вашу пару?';
+    document.getElementById('order-cta-desc').textContent = GAME_CONFIG.orderCtaDesc || '';
+    document.getElementById('order-cta-link').href = GAME_CONFIG.orderLink || '#';
+  }
+}
 
 const deckVoicePlayer = new VoicePlayer(
   document.getElementById('deck-voice-bar'),
@@ -113,7 +135,27 @@ const world = new PixelWorld(canvas, GAME_CONFIG, CHAPTERS, {
   onOpenFinale: () => tryOpenFinale(),
   onFlyoverTick: (progress) => handleFlyoverTick(progress),
   onEasterEgg: (type) => sound.playEasterEgg(type),
+  onStep: (season) => sound.playStep(season),
+  onSecretCoupon: () => openSecretCoupon(),
 });
+
+function openSecretCoupon() {
+  const c = GAME_CONFIG.secretCoupon;
+  if (!c || !modals.coupon) return;
+  sound.playSecretUnlock();
+  try { if (navigator.vibrate) navigator.vibrate([25, 40, 35]); } catch (_) {}
+  document.getElementById('coupon-badge').textContent = c.badge || 'СЕКРЕТНАЯ ПАСХАЛКА 🎟️';
+  document.getElementById('coupon-title').textContent = c.title || 'ТЫ НАШЛА ТАЙНЫЙ КУПОН!';
+  document.getElementById('coupon-headline').textContent = c.headline || '';
+  document.getElementById('coupon-body').textContent = c.body || '';
+  document.getElementById('coupon-code').textContent = c.code || 'LOVE-VIP';
+  const hintEl = document.getElementById('coupon-hint');
+  if (hintEl) {
+    hintEl.textContent = GAME_CONFIG.isDemo ? (c.hint || '') : '';
+    hintEl.hidden = !GAME_CONFIG.isDemo;
+  }
+  modals.coupon.hidden = false;
+}
 world.start();
 
 function openMonthStory(chIdx) {
@@ -309,13 +351,13 @@ function updateMapHud() {
   } else if (stop >= 1 && stop <= totalChapters) {
     const ch = CHAPTERS[stop - 1];
     btnOpenChest.hidden = false;
-    btnOpenChest.textContent = `🎮 ОТКРЫТЬ ${ch.name}`;
+    btnOpenChest.textContent = `🎮 ${ch.name}`;
     btnOpenAlbum.hidden = false;
     btnNextStop.hidden = false;
-    btnNextStop.textContent = stop < totalChapters ? `ДАЛЬШЕ: ${CHAPTERS[stop].name} ▶` : '🎁 К ФИНАЛУ ▶';
+    btnNextStop.textContent = stop < totalChapters ? `${CHAPTERS[stop].shortName} ▶` : '🎁 ФИНАЛ ▶';
   } else {
     btnOpenChest.hidden = false;
-    btnOpenChest.textContent = '🎁 ОТКРЫТЬ ПОСЛЕДНИЙ ПОДАРОК';
+    btnOpenChest.textContent = '🎁 ОТКРЫТЬ ФИНАЛ';
     btnOpenAlbum.hidden = true;
     btnNextStop.hidden = true;
   }
@@ -455,7 +497,8 @@ function renderDeckCard(animType = 'next') {
   const oldVid = polaroidMedia.querySelector('video');
   if (oldVid) oldVid.pause();
 
-  polaroidMedia.classList.remove('polaroid-media--circle');
+  polaroidMedia.classList.remove('polaroid-media--circle', 'polaroid-media--developing');
+  void polaroidMedia.offsetWidth;
   polaroidMedia.innerHTML = '';
 
   if (item.type === 'video') {
@@ -478,6 +521,8 @@ function renderDeckCard(animType = 'next') {
     img.src = item.src;
     img.alt = item.caption || '';
     polaroidMedia.appendChild(img);
+    polaroidMedia.classList.add('polaroid-media--developing');
+    sound.playPaperRustle();
   }
 
   polaroidCaption.textContent = item.caption || '';
@@ -695,6 +740,7 @@ document.getElementById('btn-stats-next').addEventListener('click', () => { soun
 
 function startLetterStage() {
   showFinaleStage('letter');
+  sound.playPaperRustle();
   document.getElementById('letter-title').textContent = GAME_CONFIG.finale.letterTitle;
   letterVoicePlayer.load(GAME_CONFIG.finale.letterVoice);
 
@@ -731,6 +777,180 @@ function startCreditsStage() {
   });
 }
 
+// ============================================================================
+// ГЕНЕРАТОР ОТКРЫТКИ 9:16 ДЛЯ INSTAGRAM STORIES (1080×1920 PNG)
+// ============================================================================
+async function downloadStoriesPostcard(btnEl) {
+  sound.playClick();
+  const prevLabel = btnEl ? btnEl.textContent : '';
+  if (btnEl) btnEl.textContent = '⏳ СОБИРАЕМ...';
+
+  try {
+    const W = 1080;
+    const H = 1920;
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d');
+
+    // Deep starry gradient background
+    const bg = ctx.createRadialGradient(W / 2, H * 0.44, 80, W / 2, H * 0.44, H * 0.65);
+    bg.addColorStop(0, '#2c1d45');
+    bg.addColorStop(0.6, '#151026');
+    bg.addColorStop(1, '#0b0816');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle twinkling stars & fireworks bursts
+    for (let i = 0; i < 70; i++) {
+      const sx = ((i * 197 + 43) % 1000) * 1.08;
+      const sy = ((i * 313 + 71) % 1800) + 40;
+      const sz = i % 4 === 0 ? 5 : 3;
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(255, 224, 130, 0.7)' : 'rgba(255, 255, 255, 0.55)';
+      ctx.fillRect(sx, sy, sz, sz);
+    }
+
+    const bursts = [
+      { x: 200, y: 310, r: 90, col: '#ffd166' },
+      { x: 880, y: 360, r: 80, col: '#ff6b9d' },
+      { x: 860, y: 1480, r: 72, col: '#74dca5' },
+    ];
+    for (const b of bursts) {
+      for (let k = 0; k < 14; k++) {
+        const ang = (k / 14) * Math.PI * 2;
+        ctx.fillStyle = b.col;
+        ctx.globalAlpha = 0.65;
+        ctx.fillRect(b.x + Math.cos(ang) * b.r, b.y + Math.sin(ang) * b.r, 8, 8);
+        ctx.fillRect(b.x + Math.cos(ang) * (b.r * 0.55), b.y + Math.sin(ang) * (b.r * 0.55), 5, 5);
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // Gold inner frame
+    ctx.strokeStyle = 'rgba(255, 209, 102, 0.32)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(48, 48, W - 96, H - 96);
+
+    // Header
+    const p1 = GAME_CONFIG.couple.partner1.name.toUpperCase();
+    const p2 = GAME_CONFIG.couple.partner2.name.toUpperCase();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffd166';
+    ctx.font = '700 72px "Pixelify Sans", sans-serif';
+    ctx.fillText(`${p1} ♥ ${p2}`, W / 2, 230);
+
+    ctx.fillStyle = 'rgba(255, 240, 220, 0.86)';
+    ctx.font = '600 34px "Pixelify Sans", sans-serif';
+    ctx.fillText(`НАША ИГРА О ${GAME_CONFIG.year} ГОДЕ`, W / 2, 296);
+
+    // Load photos for heart collage
+    const loadedImgs = await Promise.all(
+      allPhotos.slice(0, 12).map(
+        (m) =>
+          new Promise((resolve) => {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => resolve(img);
+            img.onerror = () => resolve(null);
+            img.src = m.src;
+          })
+      )
+    );
+    const validImgs = loadedImgs.filter(Boolean);
+
+    // Draw 18 Polaroid cards in a glowing heart shape!
+    const count = 18;
+    for (let i = 0; i < count; i++) {
+      const t = (i / count) * Math.PI * 2;
+      const hx = 16 * Math.pow(Math.sin(t), 3);
+      const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      const cx = W / 2 + hx * 25.5;
+      const cy = 910 + hy * 25.5;
+      const rot = (((i * 19) % 20) - 10) * (Math.PI / 180);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rot);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fillRect(-66, -78, 136, 162);
+      ctx.fillStyle = '#fff9f0';
+      ctx.fillRect(-68, -82, 136, 162);
+
+      const im = validImgs.length ? validImgs[i % validImgs.length] : null;
+      if (im) {
+        ctx.drawImage(im, -58, -72, 116, 116);
+      } else {
+        ctx.fillStyle = '#ff6b9d';
+        ctx.fillRect(-58, -72, 116, 116);
+      }
+      ctx.restore();
+    }
+
+    // Stats pill bar
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.strokeStyle = 'rgba(255, 209, 102, 0.55)';
+    ctx.lineWidth = 3;
+    ctx.fillRect(110, 1460, W - 220, 140);
+    ctx.strokeRect(110, 1460, W - 220, 140);
+
+    const stats = [
+      { n: String(GAME_CONFIG.finale.stats.daysCount), l: GAME_CONFIG.finale.stats.daysTogetherLabel },
+      { n: String(CHAPTERS.length), l: GAME_CONFIG.finale.stats.monthsLabel },
+      { n: '∞', l: 'тёплых моментов' },
+    ];
+    stats.forEach((st, idx) => {
+      const sx = 250 + idx * 290;
+      ctx.fillStyle = '#ffd166';
+      ctx.font = '700 52px "Pixelify Sans", sans-serif';
+      ctx.fillText(st.n, sx, 1525);
+      ctx.fillStyle = 'rgba(255, 245, 232, 0.85)';
+      ctx.font = '600 24px "Pixelify Sans", sans-serif';
+      ctx.fillText(st.l, sx, 1568);
+    });
+
+    // Footer caption
+    ctx.fillStyle = '#ff9ebb';
+    ctx.font = '700 44px "Caveat", cursive';
+    ctx.fillText('Спасибо за каждый день этого года ❤️', W / 2, 1715);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.48)';
+    ctx.font = '600 24px "Pixelify Sans", sans-serif';
+    ctx.fillText(`Сделано с любовью • ${GAME_CONFIG.year}`, W / 2, 1795);
+
+    const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+    const filename = `${GAME_CONFIG.couple.partner1.name}_${GAME_CONFIG.couple.partner2.name}_Stories_${GAME_CONFIG.year}.png`;
+
+    if (blob && navigator.canShare && navigator.canShare({ files: [new File([blob], filename, { type: 'image/png' })] })) {
+      await navigator.share({
+        files: [new File([blob], filename, { type: 'image/png' })],
+        title: `${GAME_CONFIG.couple.partner1.name} ♥ ${GAME_CONFIG.couple.partner2.name}`,
+      });
+    } else if (blob) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    if (btnEl) {
+      btnEl.textContent = '✅ ОТКРЫТКА СОХРАНЕНА!';
+      setTimeout(() => { btnEl.textContent = prevLabel; }, 2200);
+    }
+  } catch (err) {
+    console.error(err);
+    if (btnEl) btnEl.textContent = prevLabel;
+  }
+}
+
+const btnShareStory = document.getElementById('btn-share-story');
+const btnShareStoryCredits = document.getElementById('btn-share-story-credits');
+if (btnShareStory) btnShareStory.addEventListener('click', () => downloadStoriesPostcard(btnShareStory));
+if (btnShareStoryCredits) btnShareStoryCredits.addEventListener('click', () => downloadStoriesPostcard(btnShareStoryCredits));
+
 document.getElementById('btn-replay').addEventListener('click', () => {
   sound.playClick();
   fireworks.stop();
@@ -741,6 +961,10 @@ document.getElementById('btn-replay').addEventListener('click', () => {
 
 window.addEventListener('keydown', (e) => {
   if (storyGame.isOpen || portalBusy) return;
+  if (modals.coupon && !modals.coupon.hidden) {
+    if (e.key === 'Escape') closeModal('coupon');
+    return;
+  }
   if (!modals.deck.hidden) {
     if (e.key === 'Escape') closeModal('deck');
     if (e.key === 'ArrowRight' && !btnDeckNext.hidden) btnDeckNext.click();

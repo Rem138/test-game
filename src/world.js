@@ -154,6 +154,9 @@ export class PixelWorld {
     this.walkDistanceTotal = 0;
     this.arriveBounce = 0;
     this._walkHeartTimer = 0.5;
+    this._stepSoundFlip = false;
+    this.secretEggTaps = 0;
+    this.secretUnlocked = false;
     this.cameraX = this.playerX;
     this.cameraY = this.playerY;
     this.zoom = 1;
@@ -376,6 +379,17 @@ export class PixelWorld {
         });
       }
 
+      // Secret golden Easter-egg star hidden beside select stops!
+      if (i === 1 || i === 5 || i === 8) {
+        props.push({
+          type: 'secret-star',
+          x: s.x - 68,
+          y: s.y + 52,
+          season,
+          seed: i * 91,
+        });
+      }
+
       // Heart made of glowing Christmas trees around the final 2027 gift!
       if (isFinale) {
         const cx = s.x + 56;
@@ -513,12 +527,18 @@ export class PixelWorld {
         return;
       }
 
-      // Interactive easter eggs: cat, campfire, snowman, bunny
+      // Interactive easter eggs: cat, campfire, snowman, bunny, secret-star
       for (const prop of this.props) {
-        if (prop.type !== 'cat' && prop.type !== 'campfire' && prop.type !== 'snowman' && prop.type !== 'bunny') {
+        if (
+          prop.type !== 'cat' &&
+          prop.type !== 'campfire' &&
+          prop.type !== 'snowman' &&
+          prop.type !== 'bunny' &&
+          prop.type !== 'secret-star'
+        ) {
           continue;
         }
-        if (Math.hypot(worldPt.x - prop.x, worldPt.y - prop.y) < 34) {
+        if (Math.hypot(worldPt.x - prop.x, worldPt.y - prop.y) < 38) {
           this._triggerEasterEgg(prop);
           return;
         }
@@ -527,13 +547,37 @@ export class PixelWorld {
   }
 
   _triggerEasterEgg(prop) {
+    if (prop.type === 'secret-star') {
+      prop.bounceUntil = this._time + 0.6;
+      for (let i = 0; i < 22; i++) {
+        const ang = (i / 22) * Math.PI * 2;
+        const spd = 35 + Math.random() * 60;
+        this.burstSparks.push({
+          x: prop.x,
+          y: prop.y - 6,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 12,
+          life: 0.9 + Math.random() * 0.4,
+          color: i % 2 === 0 ? '#ffd166' : '#ff6b9d',
+          size: 4,
+        });
+      }
+      this.secretUnlocked = true;
+      this.callbacks.onSecretCoupon?.();
+      return;
+    }
+
     const key = prop.type === 'bunny' ? 'cat' : prop.type;
+    this.secretEggTaps++;
     const phrases = prop.type === 'bunny'
       ? ['Прыг-скок! Удачного пути ✨', 'Зайчик передаёт привет 🐇']
       : (this.config.easterEggs?.[key] || ['✨']);
     const idx = (this.eggCounters[key] || 0) % phrases.length;
     this.eggCounters[key] = idx + 1;
-    const text = phrases[idx];
+    let text = phrases[idx];
+    if (!this.secretUnlocked && this.secretEggTaps === 2) {
+      text = 'Ещё один клик — откроется секрет! 🎟️';
+    }
 
     prop.bounceUntil = this._time + 0.45;
     this.eggBubbles.push({
@@ -562,6 +606,12 @@ export class PixelWorld {
         color: colors[i % colors.length],
         size: prop.type === 'cat' ? 4 : 3,
       });
+    }
+
+    if (this.secretEggTaps >= 3 && !this.secretUnlocked) {
+      this.secretUnlocked = true;
+      setTimeout(() => this.callbacks.onSecretCoupon?.(), 320);
+      return;
     }
 
     this.callbacks.onEasterEgg?.(key);
@@ -849,6 +899,10 @@ export class PixelWorld {
           life: 1.15,
         });
         this._spawnWalkDust(this.playerX, this.playerY, isLongTrip);
+        this._stepSoundFlip = !this._stepSoundFlip;
+        if (this._stepSoundFlip) {
+          this.callbacks.onStep?.(this._seasonForStop(Math.round(this.pathProgress)));
+        }
       }
 
       // Occasional floating mini-heart while walking together
@@ -1092,6 +1146,9 @@ export class PixelWorld {
     // Weather particles
     this._drawParticles(ctx, palA.particle);
 
+    // Dynamic day-to-night cycle along the year (Morning -> Sunny Day -> Golden Sunset -> Cozy Winter Night)
+    this._drawDayNightAtmosphere(ctx, w, h, stopFloat);
+
     // Cozy warm candlelight / sunset tint + soft vignette
     ctx.fillStyle = palA.ambientTint;
     ctx.fillRect(0, 0, w, h);
@@ -1101,6 +1158,60 @@ export class PixelWorld {
     vig.addColorStop(1, 'rgba(18, 12, 24, 0.34)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
+  }
+
+  _drawDayNightAtmosphere(ctx, w, h, stopFloat) {
+    const maxStop = Math.max(1, this.stops.length - 1);
+    const t = Math.max(0, Math.min(1, stopFloat / maxStop));
+
+    ctx.save();
+    if (t < 0.25) {
+      // Fresh spring morning glow
+      const k = 1 - t / 0.25;
+      const g = ctx.createLinearGradient(0, 0, w * 0.7, h * 0.8);
+      g.addColorStop(0, `rgba(255, 224, 236, ${0.14 * k})`);
+      g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    } else if (t < 0.58) {
+      // Warm bright summer sunbeams
+      const mid = 1 - Math.abs((t - 0.415) / 0.165);
+      const alpha = Math.max(0, mid) * 0.11;
+      const g = ctx.createLinearGradient(w * 0.85, 0, w * 0.2, h * 0.85);
+      g.addColorStop(0, `rgba(255, 245, 185, ${alpha})`);
+      g.addColorStop(0.55, `rgba(255, 235, 150, ${alpha * 0.35})`);
+      g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    } else if (t < 0.84) {
+      // Golden autumn sunset!
+      const sunsetStrength = Math.sin(((t - 0.58) / 0.26) * Math.PI);
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, `rgba(255, 122, 68, ${0.22 * sunsetStrength})`);
+      g.addColorStop(0.55, `rgba(255, 178, 92, ${0.12 * sunsetStrength})`);
+      g.addColorStop(1, `rgba(92, 34, 62, ${0.15 * sunsetStrength})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      // Cozy starry winter night with warm lantern glow around the couple!
+      const nightStrength = Math.min(1, (t - 0.84) / 0.12);
+      const rad = ctx.createRadialGradient(w * 0.5, h * 0.5, 45, w * 0.5, h * 0.5, Math.max(w, h) * 0.68);
+      rad.addColorStop(0, `rgba(255, 214, 130, ${0.06 * nightStrength})`);
+      rad.addColorStop(0.42, `rgba(20, 28, 72, ${0.24 * nightStrength})`);
+      rad.addColorStop(1, `rgba(10, 14, 42, ${0.46 * nightStrength})`);
+      ctx.fillStyle = rad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Gentle twinkling night fireflies / stars near top
+      for (let i = 0; i < 16; i++) {
+        const sx = ((i * 97 + 31) % 100) * 0.01 * w;
+        const sy = ((i * 53 + 17) % 45) * 0.01 * h;
+        const tw = (0.35 + 0.65 * Math.sin(this._time * 2.8 + i * 1.7)) * nightStrength;
+        ctx.fillStyle = `rgba(255, 244, 196, ${tw * 0.85})`;
+        ctx.fillRect(Math.round(sx), Math.round(sy), 2.5, 2.5);
+      }
+    }
+    ctx.restore();
   }
 
   _drawGroundPatches(ctx, viewSpan) {
@@ -1385,6 +1496,34 @@ export class PixelWorld {
         ctx.fillStyle = '#5c391e';
         ctx.fillRect(x + p * 18 - 2, y - 12, 5, 16);
       }
+    } else if (prop.type === 'secret-star') {
+      // Twinkling hidden golden star (click to reveal secret VIP coupon!)
+      const bob = Math.sin(this._time * 3.8 + prop.seed) * 3.5;
+      const pulse = 0.72 + 0.28 * Math.sin(this._time * 5.2 + prop.seed);
+      const gl = ctx.createRadialGradient(x, y - 8 + bob, 2, x, y - 8 + bob, 22);
+      gl.addColorStop(0, `rgba(255, 215, 90, ${0.65 * pulse})`);
+      gl.addColorStop(1, 'rgba(255, 215, 90, 0)');
+      ctx.fillStyle = gl;
+      ctx.beginPath();
+      ctx.arc(x, y - 8 + bob, 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 6, 7, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const sy = Math.round(y - 8 + bob);
+      ctx.fillStyle = '#181422';
+      ctx.fillRect(x - 3, sy - 8, 6, 16);
+      ctx.fillRect(x - 8, sy - 3, 16, 6);
+      ctx.fillRect(x - 6, sy - 6, 12, 12);
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(x - 2, sy - 7, 4, 14);
+      ctx.fillRect(x - 7, sy - 2, 14, 4);
+      ctx.fillRect(x - 5, sy - 5, 10, 10);
+      ctx.fillStyle = '#fff9d6';
+      ctx.fillRect(x - 2, sy - 3, 3, 3);
     } else if (prop.type === 'coffee-table') {
       // Cozy outdoor café table with two steaming coffee cups
       ctx.fillStyle = 'rgba(0,0,0,0.18)';
@@ -1904,6 +2043,8 @@ export class PixelWorld {
       ctx.translate(-x, -(y + jumpY));
     }
 
+    const p1Cfg = this.config.couple.partner1;
+    const p2Cfg = this.config.couple.partner2;
     const p1Opts = {
       step,
       isKissing,
@@ -1914,8 +2055,8 @@ export class PixelWorld {
       dir,
       tilt,
       isGirl: false,
-      scarfColor: '#d9485f',
-      scarfHighlight: '#ff7b89',
+      scarfColor: p1Cfg.scarfColor || '#d9485f',
+      scarfHighlight: p1Cfg.scarfHighlight || '#ff7b89',
     };
     const p2Opts = {
       step: -step,
@@ -1927,8 +2068,8 @@ export class PixelWorld {
       dir,
       tilt,
       isGirl: true,
-      scarfColor: '#f7a8b8',
-      scarfHighlight: '#ffd6e0',
+      scarfColor: p2Cfg.scarfColor || '#f7a8b8',
+      scarfHighlight: p2Cfg.scarfHighlight || '#ffd6e0',
     };
 
     // Subtle held-hands bridge between the couple
