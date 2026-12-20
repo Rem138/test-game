@@ -144,11 +144,16 @@ export class PixelWorld {
     this.mode = 'title'; // 'title' | 'map' | 'flyover'
     this.currentStop = 0;
     this.targetStop = 0;
+    this.pathProgress = 0;
     this.playerX = this.stops[0].x;
     this.playerY = this.stops[0].y;
     this.isWalking = false;
     this.walkDir = 1;
     this.walkPhase = 0;
+    this.walkSpeed = 0;
+    this.walkDistanceTotal = 0;
+    this.arriveBounce = 0;
+    this._walkHeartTimer = 0.5;
     this.cameraX = this.playerX;
     this.cameraY = this.playerY;
     this.zoom = 1;
@@ -600,6 +605,10 @@ export class PixelWorld {
     if (mode === 'title') {
       this.currentStop = 0;
       this.targetStop = 0;
+      this.pathProgress = 0;
+      this.walkSpeed = 0;
+      this.arriveBounce = 0;
+      this.isWalking = false;
       this.playerX = this.stops[0].x;
       this.playerY = this.stops[0].y;
       this.cameraX = this.playerX + 10;
@@ -672,6 +681,42 @@ export class PixelWorld {
     }
   }
 
+  _getPointOnRoad(progress) {
+    const maxIdx = this.stops.length - 1;
+    const clamped = Math.max(0, Math.min(maxIdx, progress));
+    const i = Math.min(maxIdx - 1, Math.floor(clamped));
+    const t = clamped - i;
+    const a = this.stops[i];
+    const b = this.stops[i + 1];
+    return {
+      x: lerp(a.x, b.x, t),
+      y: lerp(a.y, b.y, t),
+      angle: Math.atan2(b.y - a.y, b.x - a.x),
+    };
+  }
+
+  _spawnWalkDust(x, y, isRunning) {
+    const season = this._seasonForStop(Math.round(this.pathProgress));
+    let palette = ['#fff1d6', '#e8d9be'];
+    if (season.startsWith('spring')) palette = ['#ffb7c5', '#fff0f5', '#e8dfcc'];
+    else if (season.startsWith('summer')) palette = ['#ffe58f', '#f4e3b8', '#b8e0a8'];
+    else if (season.startsWith('autumn')) palette = ['#f4a261', '#e76f51', '#f6d186'];
+    else if (season === 'winter') palette = ['#ffffff', '#dbeafe', '#cbd5e1'];
+
+    const count = isRunning ? 3 : 1;
+    for (let i = 0; i < count; i++) {
+      this.burstSparks.push({
+        x: x - this.walkDir * (6 + Math.random() * 10) + (Math.random() - 0.5) * 14,
+        y: y + 9 + (Math.random() - 0.5) * 4,
+        vx: -this.walkDir * (14 + Math.random() * 24) + (Math.random() - 0.5) * 12,
+        vy: -(16 + Math.random() * (isRunning ? 28 : 14)),
+        life: 0.42 + Math.random() * 0.25,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        size: isRunning ? (2.5 + Math.random() * 2) : 2.5,
+      });
+    }
+  }
+
   goToStop(stopIndex, autoOpen = false) {
     const clamped = Math.max(0, Math.min(this.stops.length - 1, stopIndex));
     if (clamped === this.currentStop && !this.isWalking) {
@@ -684,8 +729,10 @@ export class PixelWorld {
     }
     this.targetStop = clamped;
     this.autoOpenOnArrive = autoOpen;
+    this.walkDistanceTotal = Math.abs(clamped - this.pathProgress);
     this.isWalking = true;
-    this.walkDir = this.stops[clamped].x >= this.playerX ? 1 : -1;
+    this.walkDir = clamped >= this.pathProgress ? 1 : -1;
+    this.arriveBounce = 0;
     this.dialogueText = '';
   }
 
@@ -768,30 +815,72 @@ export class PixelWorld {
       return;
     }
 
-    if (this.isWalking) {
-      const target = this.stops[this.targetStop];
-      const dx = target.x - this.playerX;
-      const dy = target.y - this.playerY;
-      const dist = Math.hypot(dx, dy);
-      const speed = 245;
+    if (this.arriveBounce > 0) {
+      this.arriveBounce = Math.max(0, this.arriveBounce - dt);
+    }
 
-      // Leave soft glowing footsteps behind them
+    if (this.isWalking) {
+      const diff = this.targetStop - this.pathProgress;
+      const absDiff = Math.abs(diff);
+      const dir = diff >= 0 ? 1 : -1;
+      this.walkDir = dir;
+
+      // Adaptively jog/run along the road when jumping across multiple months!
+      const isLongTrip = this.walkDistanceTotal > 1.35 && absDiff > 0.35;
+      const targetSpeed = isLongTrip ? Math.min(540, 270 + this.walkDistanceTotal * 48) : 245;
+      // Smooth ease-out when approaching the destination stop
+      const slowDown = absDiff < 0.32 ? Math.max(0.42, absDiff / 0.32) : 1;
+      const desiredSpeed = targetSpeed * slowDown;
+      this.walkSpeed = lerp(this.walkSpeed, desiredSpeed, Math.min(1, dt * 8.5));
+
+      const segIdx = Math.max(0, Math.min(this.stops.length - 2, Math.floor(dir > 0 ? this.pathProgress : Math.max(0, this.pathProgress - 0.0001))));
+      const segA = this.stops[segIdx];
+      const segB = this.stops[segIdx + 1];
+      const segLen = Math.max(1, Math.hypot(segB.x - segA.x, segB.y - segA.y));
+      const deltaProgress = (this.walkSpeed * dt) / segLen;
+
+      // Leave soft glowing footsteps + seasonal dust/petals/snow puffs behind them
       this._stepTimer -= dt;
       if (this._stepTimer <= 0) {
-        this._stepTimer = 0.11;
+        this._stepTimer = isLongTrip ? 0.075 : 0.11;
         this.footsteps.push({
-          x: this.playerX + (Math.random() - 0.5) * 18,
+          x: this.playerX + (Math.random() - 0.5) * 16,
           y: this.playerY + 10 + (Math.random() - 0.5) * 4,
-          life: 1.1,
+          life: 1.15,
+        });
+        this._spawnWalkDust(this.playerX, this.playerY, isLongTrip);
+      }
+
+      // Occasional floating mini-heart while walking together
+      this._walkHeartTimer -= dt;
+      if (this._walkHeartTimer <= 0) {
+        this._walkHeartTimer = isLongTrip ? 0.55 : 0.95;
+        this.kissHearts.push({
+          x: this.playerX + (Math.random() - 0.5) * 18,
+          y: this.playerY - 38,
+          vx: -dir * (8 + Math.random() * 10),
+          vy: -(22 + Math.random() * 16),
+          life: 1.0,
+          maxLife: 1.0,
+          color: Math.random() > 0.3 ? '#ff6b9d' : '#ffd166',
+          scale: 0.78,
         });
       }
 
-      if (dist <= speed * dt + 2) {
+      if (absDiff <= deltaProgress + 0.002) {
+        this.pathProgress = this.targetStop;
+        const target = this.stops[this.targetStop];
         this.playerX = target.x;
         this.playerY = target.y;
         this.currentStop = this.targetStop;
         this.isWalking = false;
+        this.walkSpeed = 0;
         this.walkPhase = 0;
+        this.arriveBounce = 0.42;
+
+        // Happy arrival sparkle burst!
+        this._spawnWalkDust(this.playerX, this.playerY, true);
+        this._spawnWalkDust(this.playerX + 10, this.playerY, true);
 
         if (this.currentStop === 0) {
           this.dialogueText = this.config.introDialogue;
@@ -812,9 +901,11 @@ export class PixelWorld {
           }
         }
       } else {
-        this.playerX += (dx / dist) * speed * dt;
-        this.playerY += (dy / dist) * speed * dt;
-        this.walkPhase += dt * 11;
+        this.pathProgress = Math.max(0, Math.min(this.stops.length - 1, this.pathProgress + dir * deltaProgress));
+        const pt = this._getPointOnRoad(this.pathProgress);
+        this.playerX = pt.x;
+        this.playerY = pt.y;
+        this.walkPhase += dt * (isLongTrip ? 16.5 : 11.5);
       }
     }
 
@@ -828,10 +919,11 @@ export class PixelWorld {
       }
     }
 
-    const camTargetX = this.mode === 'title' ? this.stops[0].x + 12 : this.playerX + 18;
+    const lookAhead = this.isWalking ? this.walkDir * 32 : 18;
+    const camTargetX = this.mode === 'title' ? this.stops[0].x + 12 : this.playerX + lookAhead;
     const camTargetY = this.mode === 'title' ? this.stops[0].y - 16 : this.playerY - 8;
-    this.cameraX = lerp(this.cameraX, camTargetX, Math.min(1, dt * 5.5));
-    this.cameraY = lerp(this.cameraY, camTargetY, Math.min(1, dt * 5.5));
+    this.cameraX = lerp(this.cameraX, camTargetX, Math.min(1, dt * 6.2));
+    this.cameraY = lerp(this.cameraY, camTargetY, Math.min(1, dt * 6.2));
   }
 
   render() {
@@ -1735,10 +1827,24 @@ export class PixelWorld {
   }
 
   _drawCouple(ctx, x, y) {
-    const step = this.isWalking ? Math.sin(this.walkPhase) : 0;
-    const idle = this.isWalking ? 0 : Math.sin(this._time * 3) * 1.1;
+    const isMoving = this.isWalking;
+    const isRunning = isMoving && this.walkSpeed > 310;
+    const step = isMoving ? Math.sin(this.walkPhase) : 0;
+    const bounce1 = isMoving ? -Math.abs(Math.sin(this.walkPhase)) * (isRunning ? 4.8 : 2.8) : 0;
+    const bounce2 = isMoving ? -Math.abs(Math.sin(this.walkPhase + 0.65)) * (isRunning ? 4.8 : 2.8) : 0;
+    const idle1 = isMoving ? 0 : Math.sin(this._time * 3.1) * 1.2;
+    const idle2 = isMoving ? 0 : Math.sin(this._time * 3.1 + 1.1) * 1.2;
 
-    // During 03.04 kiss scene, Maks & Anya step close together and kiss!
+    // Happy hop upon arriving at a stop!
+    let arriveJump = 0;
+    let isHappy = false;
+    if (this.arriveBounce > 0) {
+      const p = 1 - this.arriveBounce / 0.42;
+      arriveJump = -Math.sin(p * Math.PI) * 11;
+      isHappy = p < 0.85;
+    }
+
+    // During romantic kiss scene, partners step close together and kiss!
     let kissBlend = 0;
     if (this.kissTimer > 0) {
       const elapsed = this.kissDuration - this.kissTimer;
@@ -1747,7 +1853,7 @@ export class PixelWorld {
       else kissBlend = Math.max(0, (this.kissDuration - elapsed) / 1.0);
     }
 
-    // Весёлый подпрыг пары при запуске погодного перехода и при возврате на дорогу
+    // Portal jump when entering/exiting a month
     let jumpY = 0;
     let scale = 1;
     if (this.portalState) {
@@ -1760,8 +1866,36 @@ export class PixelWorld {
       }
     }
 
-    const sep = lerp(14, 7.6, kissBlend);
+    const sep = lerp(16, 8.2, kissBlend);
     const isKissing = kissBlend > 0.65;
+
+    // When walking along bends in the road, follow the actual road polyline!
+    let p1x = x - sep;
+    let p1y = y + jumpY + arriveJump + idle1;
+    let p2x = x + sep;
+    let p2y = y + jumpY + arriveJump + idle2;
+
+    if (isMoving) {
+      const trailOffset = isRunning ? 0.045 : 0.038;
+      const frontPt = this._getPointOnRoad(this.pathProgress + trailOffset * 0.55 * this.walkDir);
+      const backPt = this._getPointOnRoad(this.pathProgress - trailOffset * 0.55 * this.walkDir);
+      if (this.walkDir >= 0) {
+        p2x = frontPt.x;
+        p2y = frontPt.y - 2 + bounce2;
+        p1x = backPt.x;
+        p1y = backPt.y + 2 + bounce1;
+      } else {
+        p1x = frontPt.x;
+        p1y = frontPt.y - 2 + bounce1;
+        p2x = backPt.x;
+        p2y = backPt.y + 2 + bounce2;
+      }
+    }
+
+    const dir = isMoving ? this.walkDir : 0;
+    const tilt = isMoving ? this.walkDir * (isRunning ? 0.095 : 0.045) : 0;
+    const blink1 = ((this._time + 0.4) % 3.8) > 3.66;
+    const blink2 = ((this._time + 2.1) % 4.1) > 3.96;
 
     ctx.save();
     if (scale !== 1) {
@@ -1770,26 +1904,67 @@ export class PixelWorld {
       ctx.translate(-x, -(y + jumpY));
     }
 
-    this._drawCharacter(ctx, x - sep, y + jumpY + idle, this.config.couple.partner1, step, isKissing);
-    this._drawCharacter(ctx, x + sep, y + jumpY - idle * 0.6, this.config.couple.partner2, -step, isKissing);
+    const p1Opts = {
+      step,
+      isKissing,
+      isHappy,
+      isBlinking: blink1,
+      isMoving,
+      isRunning,
+      dir,
+      tilt,
+      isGirl: false,
+      scarfColor: '#d9485f',
+      scarfHighlight: '#ff7b89',
+    };
+    const p2Opts = {
+      step: -step,
+      isKissing,
+      isHappy,
+      isBlinking: blink2,
+      isMoving,
+      isRunning,
+      dir,
+      tilt,
+      isGirl: true,
+      scarfColor: '#f7a8b8',
+      scarfHighlight: '#ffd6e0',
+    };
+
+    // Subtle held-hands bridge between the couple
+    if (!this.portalState) {
+      const hx1 = Math.round((p1x + p2x) * 0.5);
+      const hy1 = Math.round((p1y + p2y) * 0.5 - 8);
+      ctx.fillStyle = this.config.couple.partner1.skinColor;
+      ctx.fillRect(hx1 - 2, hy1, 4, 3);
+    }
+
+    // Draw back-to-front by Y so depth is always natural on diagonal roads
+    if (p1y <= p2y) {
+      this._drawCharacter(ctx, p1x, p1y, this.config.couple.partner1, p1Opts);
+      this._drawCharacter(ctx, p2x, p2y, this.config.couple.partner2, p2Opts);
+    } else {
+      this._drawCharacter(ctx, p2x, p2y, this.config.couple.partner2, p2Opts);
+      this._drawCharacter(ctx, p1x, p1y, this.config.couple.partner1, p1Opts);
+    }
     ctx.restore();
 
     if (this.portalState) return;
 
     if (isKissing) {
       const pulse = 1.65 + Math.sin(this._time * 7) * 0.2;
-      const glow = ctx.createRadialGradient(x, y - 50, 3, x, y - 50, 30);
+      const glow = ctx.createRadialGradient(x, y - 54, 3, x, y - 54, 30);
       glow.addColorStop(0, 'rgba(255, 93, 143, 0.7)');
       glow.addColorStop(1, 'rgba(255, 93, 143, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(x, y - 50, 30, 0, Math.PI * 2);
+      ctx.arc(x, y - 54, 30, 0, Math.PI * 2);
       ctx.fill();
-      this._drawPixelHeart(ctx, x, y - 52, pulse, '#ff4d79');
+      this._drawPixelHeart(ctx, x, y - 56, pulse, '#ff4d79');
     } else if (!this.isWalking) {
       const heartCycle = (this._time * 0.7) % 2.4;
       if (heartCycle < 1.2) {
-        const hy = y - 42 - heartCycle * 10;
+        const hy = y - 48 - heartCycle * 10;
         const alpha = Math.sin((heartCycle / 1.2) * Math.PI);
         ctx.fillStyle = `rgba(255, 102, 136, ${alpha})`;
         ctx.fillRect(x - 3, hy, 2, 2);
@@ -1801,119 +1976,250 @@ export class PixelWorld {
     }
 
     if (this.dialogueText && this.mode === 'map' && this.kissTimer <= 0) {
-      this._drawDialogueBubble(ctx, x, y - 68, this.dialogueText);
+      this._drawDialogueBubble(ctx, x, y - 72, this.dialogueText);
     }
   }
 
-  _drawCharacter(ctx, cx, cy, p, step, isKissing = false) {
+  _drawCharacter(ctx, cx, cy, p, opts = {}) {
+    const {
+      step = 0,
+      isKissing = false,
+      isHappy = false,
+      isBlinking = false,
+      isMoving = false,
+      isRunning = false,
+      dir = 0,
+      tilt = 0,
+      isGirl = false,
+      scarfColor = '#d9485f',
+      scarfHighlight = '#ff7b89',
+    } = opts;
+
     const x = Math.round(cx);
     const y = Math.round(cy);
-    const legL = Math.round(step * 3);
-    const legR = Math.round(-step * 3);
+    const outline = '#120f1c';
+    const lookX = dir !== 0 ? dir * 1.4 : 0;
+    const legSwing = Math.round(step * (isRunning ? 4.2 : 3.0));
+    const armSwing = Math.round(step * (isRunning ? 3.5 : 2.2));
+    const windWave = Math.sin(this._time * (isRunning ? 15 : 6.5) + (isGirl ? 1.2 : 0));
 
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    // Soft layered ground shadow
+    const shadowScale = isMoving ? (1 - Math.abs(step) * 0.12) : 1;
+    ctx.fillStyle = 'rgba(14, 12, 26, 0.28)';
     ctx.beginPath();
-    ctx.ellipse(x, y + 12, 11, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y + 12, 11.5 * shadowScale, 4.2 * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    ctx.save();
+    if (tilt !== 0) {
+      ctx.translate(x, y + 8);
+      ctx.rotate(tilt);
+      ctx.translate(-x, -(y + 8));
+    }
+
+    // === BACK HAIR LAYER (for long straight hair) ===
     if (p.hairStyle === 'straight-long') {
+      const sway = isMoving ? -dir * 2.5 + windWave * 1.3 : windWave * 0.6;
+      ctx.fillStyle = outline;
+      ctx.fillRect(x - 11 + sway * 0.4, y - 35, 22, 27);
+      ctx.fillRect(x - 10 + sway * 0.8, y - 10, 20, 6);
       ctx.fillStyle = p.hairColor;
-      ctx.fillRect(x - 10, y - 33, 20, 26);
-      ctx.strokeStyle = '#09090d';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(x - 10, y - 33, 20, 26);
+      ctx.fillRect(x - 9.5 + sway * 0.4, y - 33.5, 19, 25);
+      ctx.fillRect(x - 8.5 + sway * 0.8, y - 10, 17, 4.5);
+      ctx.fillStyle = p.hairHighlight;
+      ctx.fillRect(x - 7 + sway * 0.7, y - 11, 5, 2);
+      ctx.fillRect(x + 2 + sway * 0.7, y - 11, 4, 2);
     }
 
+    // === LEGS & SNEAKERS ===
+    const liftL = Math.min(0, -Math.abs(Math.max(0, legSwing)));
+    const liftR = Math.min(0, -Math.abs(Math.min(0, legSwing)));
+    const offLX = isMoving ? Math.round(legSwing * 0.6) : 0;
+    const offRX = isMoving ? Math.round(-legSwing * 0.6) : 0;
+
+    // Left leg + sneaker
+    ctx.fillStyle = outline;
+    ctx.fillRect(x - 8 + offLX, y - 2 + liftL, 7, 13);
     ctx.fillStyle = p.pantsColor;
-    ctx.fillRect(x - 7, y - 2 + Math.min(0, legL), 6, 10);
-    ctx.fillRect(x + 1, y - 2 + Math.min(0, legR), 6, 10);
+    ctx.fillRect(x - 6.5 + offLX, y - 1 + liftL, 4.5, 8);
     ctx.fillStyle = p.shoeColor;
-    ctx.fillRect(x - 8, y + 6 + Math.min(0, legL), 7, 5);
-    ctx.fillRect(x + 1, y + 6 + Math.min(0, legR), 7, 5);
-    ctx.fillStyle = p.shirtAccent || '#2c2c38';
-    ctx.fillRect(x - 8, y + 10 + Math.min(0, legL), 7, 1.5);
-    ctx.fillRect(x + 1, y + 10 + Math.min(0, legR), 7, 1.5);
+    ctx.fillRect(x - 7 + offLX, y + 6 + liftL, 5.5, 4);
+    ctx.fillStyle = '#eef2f9';
+    ctx.fillRect(x - 7 + offLX, y + 9 + liftL, 5.5, 1.8);
+
+    // Right leg + sneaker
+    ctx.fillStyle = outline;
+    ctx.fillRect(x + 1 + offRX, y - 2 + liftR, 7, 13);
+    ctx.fillStyle = p.pantsColor;
+    ctx.fillRect(x + 2 + offRX, y - 1 + liftR, 4.5, 8);
+    ctx.fillStyle = p.shoeColor;
+    ctx.fillRect(x + 1.5 + offRX, y + 6 + liftR, 5.5, 4);
+    ctx.fillStyle = '#eef2f9';
+    ctx.fillRect(x + 1.5 + offRX, y + 9 + liftR, 5.5, 1.8);
+
+    // === TORSO / OUTFIT (pixel-rounded silhouette) ===
+    ctx.fillStyle = outline;
+    ctx.fillRect(x - 10, y - 17, 20, 16);
+    ctx.fillRect(x - 9, y - 18.5, 18, 19);
 
     ctx.fillStyle = p.shirtColor;
-    ctx.fillRect(x - 9, y - 17, 18, 17);
-    ctx.strokeStyle = '#07070a';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(x - 9, y - 17, 18, 17);
+    ctx.fillRect(x - 8.5, y - 17, 17, 16);
+    ctx.fillStyle = p.shirtAccent || '#2e2d3d';
+    ctx.fillRect(x - 8, y - 16.5, 16, 3);
 
-    ctx.fillStyle = p.shirtAccent || '#2c2c38';
-    ctx.fillRect(x - 8, y - 16, 16, 2);
     if (p.outfitStyle === 'alt-hoodie') {
-      ctx.fillStyle = p.shirtAccent;
-      ctx.fillRect(x - 5, y - 8, 10, 6);
-      ctx.fillStyle = p.metalColor || '#cfd6e3';
-      ctx.fillRect(x - 3, y - 14, 6, 1.5);
-      ctx.fillRect(x - 1, y - 12.5, 2, 2);
-      ctx.fillStyle = '#3d3d4d';
-      ctx.fillRect(x - 3, y - 14, 1, 5);
-      ctx.fillRect(x + 2, y - 14, 1, 5);
+      ctx.fillStyle = '#eceef4';
+      ctx.fillRect(x - 7.5, y - 2.2, 15, 1.8);
+      ctx.fillRect(x - 3, y - 17, 6, 2.2);
+      ctx.fillStyle = p.shirtAccent || '#2c2c38';
+      ctx.fillRect(x - 5.5, y - 8.5, 11, 5.5);
+      ctx.fillStyle = '#dde3ee';
+      ctx.fillRect(x - 3, y - 14.5, 1.3, 5);
+      ctx.fillRect(x + 1.7, y - 14.5, 1.3, 5);
     } else {
-      ctx.fillStyle = p.metalColor || '#d4dbe8';
-      ctx.fillRect(x - 2, y - 15, 4, 1.5);
-      ctx.fillRect(x - 0.5, y - 13.5, 1.5, 2.5);
-      ctx.fillStyle = p.shirtAccent;
-      ctx.fillRect(x - 9, y - 3, 18, 2);
+      ctx.fillStyle = '#f6efe8';
+      ctx.fillRect(x - 3.5, y - 16.5, 7, 13);
+      ctx.fillStyle = '#f2c14e';
+      ctx.fillRect(x - 5.2, y - 11, 1.8, 1.8);
+      ctx.fillRect(x - 5.2, y - 7, 1.8, 1.8);
+      ctx.fillRect(x + 3.4, y - 11, 1.8, 1.8);
+      ctx.fillRect(x + 3.4, y - 7, 1.8, 1.8);
+      ctx.fillStyle = p.shirtAccent || '#2d2a38';
+      ctx.fillRect(x - 9, y - 3.5, 18, 2.5);
     }
 
+    // === ARMS & LITTLE PIXEL HANDS ===
+    ctx.fillStyle = outline;
+    ctx.fillRect(x - 13, y - 16 + armSwing, 5, 12);
     ctx.fillStyle = p.shirtColor;
-    ctx.fillRect(x - 12, y - 15 + Math.round(step * 2), 3.5, 12);
-    ctx.fillRect(x + 8.5, y - 15 - Math.round(step * 2), 3.5, 12);
-    ctx.fillStyle = p.shirtAccent;
-    ctx.fillRect(x - 12, y - 5 + Math.round(step * 2), 3.5, 2);
-    ctx.fillRect(x + 8.5, y - 5 - Math.round(step * 2), 3.5, 2);
+    ctx.fillRect(x - 12, y - 15 + armSwing, 3.2, 8.5);
+    ctx.fillStyle = p.skinColor;
+    ctx.fillRect(x - 12, y - 6.5 + armSwing, 3.2, 2.5);
+
+    ctx.fillStyle = outline;
+    ctx.fillRect(x + 8, y - 16 - armSwing, 5, 12);
+    ctx.fillStyle = p.shirtColor;
+    ctx.fillRect(x + 8.8, y - 15 - armSwing, 3.2, 8.5);
+    ctx.fillStyle = p.skinColor;
+    ctx.fillRect(x + 8.8, y - 6.5 - armSwing, 3.2, 2.5);
+
+    // === COZY FLOWING PIXEL SCARF ===
+    const tailDir = dir !== 0 ? -dir : (isGirl ? 1 : -1);
+    const tailLen = isRunning ? 8 : isMoving ? 6 : 4;
+    const tailWave = Math.round(windWave * (isRunning ? 2.2 : 1.0));
+    ctx.fillStyle = outline;
+    ctx.fillRect(x - 9, y - 19, 18, 5);
+    ctx.fillStyle = scarfColor;
+    ctx.fillRect(x - 8, y - 18, 16, 3.2);
+    ctx.fillStyle = scarfHighlight;
+    ctx.fillRect(x - 6, y - 18, 6, 1.5);
+    const tailX = tailDir > 0 ? x + 5 : x - 5 - tailLen;
+    ctx.fillStyle = outline;
+    ctx.fillRect(tailX - 1, y - 17 + tailWave * 0.4, tailLen + 2, 5.5);
+    ctx.fillStyle = scarfColor;
+    ctx.fillRect(tailX, y - 16 + tailWave * 0.4, tailLen, 3.5);
+    ctx.fillStyle = scarfHighlight;
+    ctx.fillRect(tailX + (tailDir > 0 ? tailLen - 2 : 0), y - 16 + tailWave * 0.4, 2, 3.5);
+
+    // === HEAD (chibi rounded pixel shape) ===
+    ctx.fillStyle = outline;
+    ctx.fillRect(x - 10.5, y - 28, 3, 5);
+    ctx.fillRect(x + 7.5, y - 28, 3, 5);
+    ctx.fillStyle = p.skinColor;
+    ctx.fillRect(x - 9.5, y - 27, 2, 3);
+    ctx.fillRect(x + 7.5, y - 27, 2, 3);
+
+    ctx.fillStyle = outline;
+    ctx.fillRect(x - 9, y - 35, 18, 17);
+    ctx.fillRect(x - 8, y - 36, 16, 19);
 
     ctx.fillStyle = p.skinColor;
-    ctx.fillRect(x - 8, y - 33, 16, 16);
-    ctx.strokeStyle = '#18141f';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(x - 8, y - 33, 16, 16);
+    ctx.fillRect(x - 7.5, y - 34.5, 15, 16);
+    ctx.fillStyle = 'rgba(180, 105, 85, 0.16)';
+    ctx.fillRect(x - 7, y - 20, 14, 1.5);
 
-    ctx.fillStyle = '#16161f';
-    if (isKissing) {
-      ctx.fillRect(x - 5, y - 25, 3, 1.5);
-      ctx.fillRect(x + 2, y - 25, 3, 1.5);
-      ctx.fillStyle = 'rgba(255, 92, 138, 0.78)';
-      ctx.fillRect(x - 7, y - 22, 3.5, 2.5);
-      ctx.fillRect(x + 3.5, y - 22, 3.5, 2.5);
+    // === EXPRESSIVE EYES, BLUSH & SMILE ===
+    const exL = x - 5 + lookX;
+    const exR = x + 2.5 + lookX;
+
+    if (isKissing || isHappy || isBlinking) {
+      ctx.fillStyle = '#181422';
+      ctx.fillRect(exL, y - 26, 3.2, 1.5);
+      ctx.fillRect(exR, y - 26, 3.2, 1.5);
+      if (isHappy) {
+        ctx.fillRect(exL + 0.8, y - 27, 1.6, 1);
+        ctx.fillRect(exR + 0.8, y - 27, 1.6, 1);
+      }
     } else {
-      ctx.fillRect(x - 5, y - 26, 2.5, 3);
-      ctx.fillRect(x + 2.5, y - 26, 2.5, 3);
-      ctx.fillStyle = 'rgba(235, 118, 138, 0.45)';
-      ctx.fillRect(x - 7, y - 22, 3, 2);
-      ctx.fillRect(x + 4, y - 22, 3, 2);
+      ctx.fillStyle = '#161321';
+      ctx.fillRect(exL, y - 28, 2.8, 3.8);
+      ctx.fillRect(exR, y - 28, 2.8, 3.8);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(exL + 0.4, y - 27.6, 1.1, 1.1);
+      ctx.fillRect(exR + 0.4, y - 27.6, 1.1, 1.1);
     }
 
+    ctx.fillStyle = isKissing ? 'rgba(255, 92, 138, 0.78)' : 'rgba(244, 124, 148, 0.48)';
+    ctx.fillRect(x - 7 + lookX * 0.5, y - 23.5, 3, 2);
+    ctx.fillRect(x + 4 + lookX * 0.5, y - 23.5, 3, 2);
+
+    if (!isKissing) {
+      ctx.fillStyle = '#8c4b52';
+      ctx.fillRect(x - 1.5 + lookX * 0.7, y - 22, 3, 1.2);
+    }
+
+    // === FRONT HAIR LAYER (detailed pixel art) ===
+    const hairBounce = isMoving ? Math.round(Math.abs(step) * -1.1) : 0;
     if (p.hairStyle === 'curly-voluminous') {
+      ctx.fillStyle = outline;
+      const outPuffs = [
+        [-11, -39, 8, 8], [-6, -44, 9, 10], [1, -44, 9, 10],
+        [4, -39, 8, 8], [-12, -33, 5, 7], [7, -33, 5, 7], [-8, -38, 16, 8],
+      ];
+      for (const [ox, oy, pw, ph] of outPuffs) {
+        ctx.fillRect(x + ox, y + oy + hairBounce, pw, ph);
+      }
       ctx.fillStyle = p.hairColor;
       const puffs = [
-        [-10, -37, 7, 7], [-5, -42, 8, 9], [2, -42, 8, 9],
-        [5, -37, 7, 7], [-11, -32, 5, 7], [7, -32, 5, 7], [-7, -36, 14, 7],
+        [-10, -38, 7, 7], [-5, -43, 8, 9], [1, -43, 8, 9],
+        [4, -38, 7, 7], [-10.5, -32.5, 4, 6], [6.5, -32.5, 4, 6], [-7, -36.5, 14, 6.5],
       ];
-      for (const [ox, oy, pw, ph] of puffs) ctx.fillRect(x + ox, y + oy, pw, ph);
+      for (const [ox, oy, pw, ph] of puffs) {
+        ctx.fillRect(x + ox, y + oy + hairBounce, pw, ph);
+      }
+      ctx.fillRect(x - 3 + lookX * 0.5, y - 33 + hairBounce, 5, 3);
       ctx.fillStyle = p.hairHighlight;
-      ctx.fillRect(x - 6, y - 40, 3, 3);
-      ctx.fillRect(x + 1, y - 41, 3, 3);
-      ctx.fillRect(x - 9, y - 34, 2, 2);
-      ctx.fillRect(x + 6, y - 35, 2, 2);
+      ctx.fillRect(x - 6, y - 41 + hairBounce, 3, 2.5);
+      ctx.fillRect(x + 1, y - 42 + hairBounce, 3.5, 2.5);
+      ctx.fillRect(x - 8.5, y - 35 + hairBounce, 2, 2);
+      ctx.fillRect(x + 6, y - 36 + hairBounce, 2, 2);
     } else if (p.hairStyle === 'straight-long') {
+      ctx.fillStyle = outline;
+      ctx.fillRect(x - 10.5, y - 38.5 + hairBounce, 21, 7.5);
       ctx.fillStyle = p.hairColor;
-      ctx.fillRect(x - 10, y - 36, 20, 6);
-      ctx.fillRect(x - 10, y - 32, 3, 24);
-      ctx.fillRect(x + 7, y - 32, 3, 24);
+      ctx.fillRect(x - 9.5, y - 37.5 + hairBounce, 19, 6.5);
+      ctx.fillRect(x - 9.5, y - 33 + hairBounce, 3, 18);
+      ctx.fillRect(x + 6.5, y - 33 + hairBounce, 3, 18);
+      ctx.fillRect(x - 6, y - 33 + hairBounce, 4, 2.5);
+      ctx.fillRect(x + 2, y - 33 + hairBounce, 4, 2.5);
       ctx.fillStyle = p.hairHighlight;
-      ctx.fillRect(x - 6, y - 35, 10, 2);
+      ctx.fillRect(x - 6.5, y - 36 + hairBounce, 5, 2);
+      ctx.fillRect(x + 1, y - 36 + hairBounce, 4.5, 2);
+      ctx.fillStyle = '#ff6b9d';
+      ctx.fillRect(x + 4.5, y - 34 + hairBounce, 3.5, 2.2);
+      ctx.fillStyle = '#ffd6e0';
+      ctx.fillRect(x + 5.3, y - 33.7 + hairBounce, 1.5, 1.2);
     }
 
+    ctx.restore();
+
+    const nameShift = !isMoving ? (isGirl ? 3 : -3) : 0;
     ctx.font = '700 10px "Pixelify Sans", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(0,0,0,0.7)';
-    ctx.fillText(p.shortName, x + 1, y - 46);
+    ctx.fillStyle = 'rgba(0,0,0,0.72)';
+    ctx.fillText(p.shortName, x + nameShift + 1, y - 47);
     ctx.fillStyle = '#fff9eb';
-    ctx.fillText(p.shortName, x, y - 47);
+    ctx.fillText(p.shortName, x + nameShift, y - 48);
   }
 
   _drawDialogueBubble(ctx, x, y, text) {
